@@ -1,5 +1,6 @@
 ﻿using ADNES.Cartridge;
 using ADNES.Cartridge.Mappers;
+using ADNES.CPU;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace ADNES.Tests.Cartridge.Mappers
@@ -182,6 +183,76 @@ namespace ADNES.Tests.Cartridge.Mappers
 
             Assert.AreEqual(0x12, mapper.ReadByte(0x0000));
             Assert.AreEqual(0x34, mapper.ReadByte(0x1FFF));
+        }
+
+        /// <summary>
+        ///     Instructions that change a value write it twice in a row, and the MMC1 ignores the second one
+        ///
+        ///     https://www.nesdev.org/wiki/MMC1#Consecutive-cycle_writes
+        /// </summary>
+        [TestMethod]
+        public void ConsecutiveWrite_IsIgnored()
+        {
+            var mapper = CreateMapper(prgBanks: 8, chr4KBanks: 2);
+
+            for (var bit = 0; bit < 5; bit++)
+            {
+                var value = (5 >> bit) & 1;
+                mapper.WriteByte(PRGBank, (byte)value);
+                mapper.WriteConsecutiveByte(PRGBank, (byte)(value ^ 1));
+            }
+
+            Assert.AreEqual(5, mapper.ReadByte(0x8000));
+        }
+
+        /// <summary>
+        ///     Shinsenden relies on this
+        /// </summary>
+        [TestMethod]
+        public void ConsecutiveWrite_StillResets()
+        {
+            var mapper = CreateMapper(prgBanks: 8, chr4KBanks: 2);
+            mapper.WriteByte(PRGBank, 1);
+            mapper.WriteConsecutiveByte(PRGBank, 0x80);
+
+            //The bit written before the reset is gone
+            WriteRegister(mapper, PRGBank, 4);
+
+            Assert.AreEqual(4, mapper.ReadByte(0x8000));
+        }
+
+        [TestMethod]
+        public void ConsecutiveWrite_ToPRGRAM_IsStored()
+        {
+            var mapper = CreateMapper(prgBanks: 8, chr4KBanks: 2);
+
+            mapper.WriteByte(0x6000, 0x11);
+            mapper.WriteConsecutiveByte(0x6000, 0x12);
+
+            Assert.AreEqual(0x12, mapper.ReadByte(0x6000));
+        }
+
+        /// <summary>
+        ///     Bill &amp; Ted's Excellent Adventure resets the mapper with an INC of a ROM address that contains $FF. That writes
+        ///     $FF, which resets it, and then $00, which has to be ignored.
+        /// </summary>
+        [TestMethod]
+        public void INC_OfROM_ResetsMapper()
+        {
+            var prgRom = new byte[8 * 0x4000];
+            for (var bank = 0; bank < 8; bank++)
+                prgRom[bank * 0x4000] = (byte)bank;
+            //The program is in the last bank: INC $C010
+            new byte[] { 0xEE, 0x10, 0xC0 }.CopyTo(prgRom, 7 * 0x4000 + 1);
+            prgRom[7 * 0x4000 + 0x10] = 0xFF;
+            var mapper = new MMC1(8, new byte[0x2000], prgRom, true, true);
+            mapper.WriteByte(PRGBank, 1);
+
+            new Core(mapper) { PC = 0xC001 }.Tick();
+            WriteRegister(mapper, PRGBank, 4);
+
+            Assert.AreEqual(4, mapper.ReadByte(0x8000));
+            Assert.AreEqual(7, mapper.ReadByte(0xC000));
         }
     }
 }

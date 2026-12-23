@@ -59,6 +59,31 @@ namespace ADNES.Tests.CPU
             CollectionAssert.AreEqual(expected, mapper.Log);
         }
 
+        /// <summary>
+        ///     Instructions that change a value write the original one back while they're working on the new one
+        /// </summary>
+        [TestMethod]
+        [DataRow((byte)0xEE, "12", DisplayName = "INC")]
+        [DataRow((byte)0xCE, "10", DisplayName = "DEC")]
+        [DataRow((byte)0x0E, "22", DisplayName = "ASL")]
+        [DataRow((byte)0x4E, "08", DisplayName = "LSR")]
+        [DataRow((byte)0x2E, "22", DisplayName = "ROL")]
+        [DataRow((byte)0x6E, "08", DisplayName = "ROR")]
+        [DataRow((byte)0xEF, "12", DisplayName = "ISB")]
+        [DataRow((byte)0xCF, "10", DisplayName = "DCP")]
+        [DataRow((byte)0x0F, "22", DisplayName = "SLO")]
+        [DataRow((byte)0x4F, "08", DisplayName = "SRE")]
+        [DataRow((byte)0x2F, "22", DisplayName = "RLA")]
+        [DataRow((byte)0x6F, "08", DisplayName = "RRA")]
+        public void ReadModifyWrite_WritesTwice(byte opcode, string result) =>
+            AssertAccesses(opcode, 0x5000, 0x00, ["Read 5000", "Write 5000 11", $"Write 5000 {result}"]);
+
+        [TestMethod]
+        [DataRow(0x05, new[] { "Read 50F5", "Read 50F5", "Write 50F5 11", "Write 50F5 12" })]
+        [DataRow(0x20, new[] { "Read 5010", "Read 5110", "Write 5110 11", "Write 5110 12" })]
+        public void ReadModifyWrite_Indexed_AlsoReadsFirst(int index, string[] expected) =>
+            AssertAccesses(0xFE, 0x50F0, index, expected);
+
         private static void AssertAccesses(byte opcode, int address, int index, string[] expected)
         {
             var mapper = new RecordingCartridge(opcode, (byte)address, (byte)(address >> 8));

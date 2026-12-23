@@ -177,6 +177,21 @@ namespace ADNES.Cartridge.Mappers
         }
 
         /// <summary>
+        ///     The Load Register is too slow for two writes in a row, so it ignores the second one unless it's a reset
+        ///
+        ///     https://www.nesdev.org/wiki/MMC1#Consecutive-cycle_writes
+        /// </summary>
+        /// <param name="offset"></param>
+        /// <param name="data"></param>
+        public void WriteConsecutiveByte(int offset, byte data)
+        {
+            if (offset >= 0x8000 && !data.IsBitSet(7))
+                return;
+
+            WriteByte(offset, data);
+        }
+
+        /// <summary>
         ///     Load Register is mapped to $8000->$FFFF in the Mapper Memory Space
         ///
         ///     From there, the Load Register processes the write one bit at a time shifting left, until 5 writes

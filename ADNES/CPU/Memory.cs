@@ -114,5 +114,21 @@ namespace ADNES.CPU
             SynchronizePPU?.Invoke();
             memoryMapper.WriteByte(offset, data);
         }
+
+        /// <summary>
+        ///     Write the specified byte in the cycle right after another write to the same offset, which the cartridge might
+        ///     treat differently
+        /// </summary>
+        /// <param name="offset"></param>
+        /// <param name="data"></param>
+        public void WriteConsecutiveByte(int offset, byte data)
+        {
+            offset &= 0xFFFF;
+
+            if (offset >= 0x4020)
+                memoryMapper.WriteConsecutiveByte(offset, data);
+            else
+                WriteByte(offset, data);
+        }
     }
 }

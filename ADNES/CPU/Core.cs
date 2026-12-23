@@ -420,19 +420,26 @@ namespace ADNES.CPU
         ///     If overflow occurs the carry bit is set, this enables multiple byte addition to be performed.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        private void ADC()
-        {
-            var value = ReadOperand();
+        private void ADC() => Add(ReadOperand());
 
-            unchecked
-            {
-                var newA = (sbyte)A + (sbyte)value + (Status.Carry ? 1 : 0);
-                Status.Zero = (byte)newA == 0;
-                Status.Negative = ((byte)newA).IsNegative();
-                Status.Carry = A + value + (Status.Carry ? 1 : 0) > byte.MaxValue;
-                Status.Overflow = newA > 127 || newA < -128;
-                A = (byte)newA;
-            }
+        /// <summary>
+        ///     Adds a value and the Carry Flag to the accumulator
+        /// </summary>
+        /// <param name="value"></param>
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        private void Add(byte value)
+        {
+            var carry = Status.Carry ? 1 : 0;
+            var unsignedResult = A + value + carry;
+            var signedResult = (sbyte)A + (sbyte)value + carry;
+
+            A = (byte)unsignedResult;
+
+            //Carry is set if the result doesn't fit in 0 to 255, and Overflow if it doesn't fit in -128 to 127
+            Status.Carry = unsignedResult > byte.MaxValue;
+            Status.Overflow = signedResult is < sbyte.MinValue or > sbyte.MaxValue;
+            Status.Zero = A == 0;
+            Status.Negative = A.IsNegative();
         }
 
         /// <summary>
@@ -505,27 +512,13 @@ namespace ADNES.CPU
         ///     the carry if the result will not fit in 8 bits.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        private void ASL()
+        private void ASL() => ModifyMemory(ShiftLeft);
+
+        private static byte ShiftLeft(byte value, CPUStatus status)
         {
-            var address = ResolveAddress();
-            var value = Instruction.AddressingMode == AddressingMode.Accumulator ? A : CPUMemory.ReadByte(address);
+            status.Carry = value.IsBitSet(7);
 
-            Status.Carry = value >> 7 == 1;
-
-            //Shift Left by 1
-            value <<= 1;
-
-            if (Instruction.AddressingMode != AddressingMode.Accumulator)
-            {
-                CPUMemory.WriteByte(address, value);
-            }
-            else
-            {
-                A = value;
-            }
-
-            Status.Zero = value == 0;
-            Status.Negative = value.IsNegative();
+            return (byte)(value << 1);
         }
 
         /// <summary>
@@ -767,16 +760,19 @@ namespace ADNES.CPU
         ///     carry flags as appropriate.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        private void CMP()
-        {
-            var value = ReadOperand();
+        private void CMP() => Compare(A, ReadOperand());
 
-            Status.Carry = (A >= value);
-            Status.Zero = (A == value);
-            unchecked
-            {
-                Status.Negative = ((byte)(A - value)).IsNegative();
-            }   
+        /// <summary>
+        ///     Sets the flags to what subtracting the value from the register would
+        /// </summary>
+        /// <param name="register"></param>
+        /// <param name="value"></param>
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        private void Compare(byte register, byte value)
+        {
+            Status.Carry = register >= value;
+            Status.Zero = register == value;
+            Status.Negative = ((byte)(register - value)).IsNegative();
         }
 
         /// <summary>
@@ -787,17 +783,7 @@ namespace ADNES.CPU
         ///     This instruction compares the contents of the X register with another memory held value and sets the zero and carry flags as appropriate.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        private void CPX()
-        {
-            var value = ReadOperand();
-
-            Status.Carry = X >= value;
-            Status.Zero = X == value;
-            unchecked
-            {
-                Status.Negative = ((byte) (X - value)).IsNegative();
-            }
-        }
+        private void CPX() => Compare(X, ReadOperand());
 
         /// <summary>
         ///     CPY - Compare Y Register
@@ -807,17 +793,7 @@ namespace ADNES.CPU
         ///     This instruction compares the contents of the Y register with another memory held value and sets the zero and carry flags as appropriate.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        private void CPY()
-        {
-            var value = ReadOperand();
-
-            Status.Carry = Y >= value;
-            Status.Zero = Y == value;
-            unchecked
-            {
-                Status.Negative = ((byte)(Y - value)).IsNegative();
-            }
-        }
+        private void CPY() => Compare(Y, ReadOperand());
 
         /// <summary>
         ///     DCP - Undocumented OpCode
@@ -826,11 +802,7 @@ namespace ADNES.CPU
         ///     (d),Y, and a,Y. In some cases, it could be worth it to use these and ignore the side effect on the accumulator.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        private void DCP()
-        {
-            DEC();
-            CMP();
-        }
+        private void DCP() => Compare(A, ModifyMemory(Decrement));
 
         /// <summary>
         ///     DEC - Decrement Memory
@@ -840,20 +812,9 @@ namespace ADNES.CPU
         ///     Subtracts one from the value held at a specified memory location setting the zero and negative flags as appropriate.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        private void DEC()
-        {
-            var address = ResolveAddress();
-            var value = Instruction.AddressingMode == AddressingMode.Immediate ? GetOperandByte() : CPUMemory.ReadByte(address);
+        private void DEC() => ModifyMemory(Decrement);
 
-            unchecked
-            {
-                value--;
-            }
-
-            Status.Zero = value == 0;
-            Status.Negative = value.IsNegative();
-            CPUMemory.WriteByte(address, value);
-        }
+        private static byte Decrement(byte value, CPUStatus status) => (byte)(value - 1);
 
         /// <summary>
         ///     DEX - Decrement X Register
@@ -916,20 +877,9 @@ namespace ADNES.CPU
         ///     Adds one to the value held at a specified memory location setting the zero and negative flags as appropriate.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        private void INC()
-        {
-            var address = ResolveAddress();
-            var value = Instruction.AddressingMode == AddressingMode.Immediate ? GetOperandByte() : CPUMemory.ReadByte(address);
+        private void INC() => ModifyMemory(Increment);
 
-            unchecked
-            {
-                value++;
-            }
-
-            Status.Zero = value == 0;
-            Status.Negative = value.IsNegative();
-            CPUMemory.WriteByte(address, value);
-        }
+        private static byte Increment(byte value, CPUStatus status) => (byte)(value + 1);
 
         /// <summary>
         ///     INX - Increment X Register
@@ -975,11 +925,7 @@ namespace ADNES.CPU
         ///     Equivalent to INC value then SBC value, except supporting more addressing modes.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        private void ISB()
-        {
-            INC();
-            SBC();
-        }
+        private void ISB() => Subtract(ModifyMemory(Increment));
 
         /// <summary>
         ///     JMP - Jump
@@ -1105,26 +1051,13 @@ namespace ADNES.CPU
         ///     Bit 7 is set to zero.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        private void LSR()
+        private void LSR() => ModifyMemory(ShiftRight);
+
+        private static byte ShiftRight(byte value, CPUStatus status)
         {
-            if (Instruction.AddressingMode == AddressingMode.Accumulator)
-            {
-                Status.Carry = (A & 0x01) > 0;
-                A >>= 1;
-                Status.Zero = A == 0;
-                Status.Negative = A.IsNegative();
-                return;
-            }
+            status.Carry = value.IsBitSet(0);
 
-            var address = ResolveAddress();
-            var value = CPUMemory.ReadByte(address);
-
-            Status.Carry = (value & 0x01) == 1;
-            value >>= 1;
-            Status.Zero = value == 0;
-            Status.Negative = value.IsNegative();
-
-            CPUMemory.WriteByte(address, value);
+            return (byte)(value >> 1);
         }
 
         /// <summary>
@@ -1210,8 +1143,9 @@ namespace ADNES.CPU
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private void RLA()
         {
-            ROL();
-            AND();
+            A &= ModifyMemory(RotateLeft);
+            Status.Zero = A == 0;
+            Status.Negative = A.IsNegative();
         }
 
         /// <summary>
@@ -1221,37 +1155,15 @@ namespace ADNES.CPU
         ///     whilst the old bit 7 becomes the new carry flag value.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        private void ROL()
+        private void ROL() => ModifyMemory(RotateLeft);
+
+        private static byte RotateLeft(byte value, CPUStatus status)
         {
-            var value = Instruction.AddressingMode == AddressingMode.Accumulator
-                ? A
-                : CPUMemory.ReadByte(ResolveAddress());
+            //Bit 0 is filled with the current value of the Carry Flag, and the old bit 7 becomes the new one
+            var newBit0 = status.Carry ? 0x01 : 0x00;
+            status.Carry = value.IsBitSet(7);
 
-            //Shift Bits to new value
-            var newValue = (byte)(value << 1);
-
-            //New Bit 0 filled with current value of Carry Flag
-            if (Status.Carry)
-                newValue |= 0x01;
-
-            //Old Bit 7 becomes new carry flag
-            Status.Carry = value >> 7 == 1;
-            
-            //Set Negative Flag on new Bit 7 value
-            Status.Negative = newValue.IsNegative();
-
-            //Set Zero Flag on new value
-            Status.Zero = newValue == 0;
-
-            //Save New Value
-            if (Instruction.AddressingMode == AddressingMode.Accumulator)
-            {
-                A = newValue;
-            }
-            else
-            {
-                CPUMemory.WriteByte(ResolveAddress(), newValue);
-            }
+            return (byte)((value << 1) | newBit0);
         }
 
         /// <summary>
@@ -1261,37 +1173,15 @@ namespace ADNES.CPU
         ///     of the carry flag whilst the old bit 0 becomes the new carry flag value.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        private void ROR()
+        private void ROR() => ModifyMemory(RotateRight);
+
+        private static byte RotateRight(byte value, CPUStatus status)
         {
-            var value = Instruction.AddressingMode == AddressingMode.Accumulator
-                ? A
-                : CPUMemory.ReadByte(ResolveAddress());
+            //Bit 7 is filled with the current value of the Carry Flag, and the old bit 0 becomes the new one
+            var newBit7 = status.Carry ? 0x80 : 0x00;
+            status.Carry = value.IsBitSet(0);
 
-            //Shift Bits to new value
-            var newValue = (byte)(value >> 1);
-
-            //New Bit 0 filled with current value of Carry Flag
-            if (Status.Carry)
-                newValue |= 0x80;
-
-            //Old Bit 0 becomes new carry flag
-            Status.Carry = (byte)(value << 7) == 0x80;
-
-            //Set Negative Flag on new Bit 7 value
-            Status.Negative = newValue.IsNegative();
-
-            //Set Zero Flag on new value
-            Status.Zero = newValue == 0;
-
-            //Save New Value
-            if (Instruction.AddressingMode == AddressingMode.Accumulator)
-            {
-                A = newValue;
-            }
-            else
-            {
-                CPUMemory.WriteByte(ResolveAddress(), newValue);
-            }
+            return (byte)((value >> 1) | newBit7);
         }
 
         /// <summary>
@@ -1301,11 +1191,7 @@ namespace ADNES.CPU
         ///     this computes A + value / 2, where value is 9-bit and the division is rounded up.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        private void RRA()
-        {
-            ROR();
-            ADC();
-        }
+        private void RRA() => Add(ModifyMemory(RotateRight));
 
         /// <summary>
         ///     RTI - Return from Interrupt
@@ -1347,21 +1233,16 @@ namespace ADNES.CPU
         ///     of the carry bit. If overflow occurs the carry bit is clear, this enables multiple byte subtraction to be performed.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        private void SBC()
-        {
-            var value = ReadOperand();
+        private void SBC() => Subtract(ReadOperand());
 
-            unchecked
-            {
-                var newA = (sbyte)A - (sbyte)value - (1- (Status.Carry ? 1 : 0));
-
-                Status.Zero = (byte)newA == 0;
-                Status.Negative = ((byte)newA).IsNegative();
-                Status.Carry = A - value - (1 - (Status.Carry ? 1 : 0)) >=  byte.MinValue && A - value - (1 - (Status.Carry ? 1 : 0)) <= byte.MaxValue ;
-                Status.Overflow = newA > 127 || newA < -128;
-                A = (byte)newA;
-            }
-        }
+        /// <summary>
+        ///     Subtracts a value from the accumulator, along with 1 more if the Carry Flag isn't set
+        ///
+        ///     The CPU doesn't have a circuit for this. It inverts the value and adds it, because ~value is -value - 1.
+        /// </summary>
+        /// <param name="value"></param>
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        private void Subtract(byte value) => Add((byte)~value);
 
         /// <summary>
         ///     SEC - Set Carry Flag
@@ -1420,8 +1301,9 @@ namespace ADNES.CPU
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private void SLO()
         {
-            ASL();
-            ORA();
+            A |= ModifyMemory(ShiftLeft);
+            Status.Zero = A == 0;
+            Status.Negative = A.IsNegative();
         }
 
         /// <summary>
@@ -1433,8 +1315,9 @@ namespace ADNES.CPU
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private void SRE()
         {
-            LSR();
-            EOR();
+            A ^= ModifyMemory(ShiftRight);
+            Status.Zero = A == 0;
+            Status.Negative = A.IsNegative();
         }
 
         /// <summary>
@@ -1637,6 +1520,41 @@ namespace ADNES.CPU
         private byte ReadOperand() => CPUMemory.ReadByte(ResolveAddress());
 
         /// <summary>
+        ///     Changes a value in memory or the accumulator, and sets the Zero and Negative Flags to match the new one
+        ///
+        ///     The CPU writes the original value back while it's working on the new one, so memory is written twice. Registers
+        ///     react to both.
+        ///
+        ///     https://www.nesdev.org/wiki/Visual6502wiki/6502_all_256_Opcodes
+        /// </summary>
+        /// <param name="operation">Returns the new value, and sets any other flags</param>
+        /// <returns>The new value</returns>
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        private byte ModifyMemory(Func<byte, CPUStatus, byte> operation)
+        {
+            byte value;
+
+            if (Instruction.AddressingMode == AddressingMode.Accumulator)
+            {
+                value = operation(A, Status);
+                A = value;
+            }
+            else
+            {
+                var address = ResolveAddress();
+                value = CPUMemory.ReadByte(address);
+                CPUMemory.WriteByte(address, value);
+
+                value = operation(value, Status);
+                CPUMemory.WriteConsecutiveByte(address, value);
+            }
+
+            Status.Zero = value == 0;
+            Status.Negative = value.IsNegative();
+            return value;
+        }
+
+        /// <summary>
         ///     Helper method to get the byte operand for an opcode
         /// </summary>
         /// <returns></returns>
@@ -1685,8 +1603,6 @@ namespace ADNES.CPU
                     return GetOperandWord();
                 case AddressingMode.Immediate:
                     return PC + 1;
-                case AddressingMode.Accumulator:
-                    return A;
                 case AddressingMode.ZeroPage:
                     return GetOperandByte();
                 case AddressingMode.ZeroPageX:

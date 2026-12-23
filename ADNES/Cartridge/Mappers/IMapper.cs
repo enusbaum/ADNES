@@ -11,6 +11,14 @@ namespace ADNES.Cartridge.Mappers
 
         void WriteByte(int offset, byte data);
 
+        /// <summary>
+        ///     Writes a byte in the CPU cycle right after another write to the same address
+        ///
+        ///     Instructions that change a value in memory (such as INC) do this: they write the original value back before the new
+        ///     one. It makes no difference to most mappers.
+        /// </summary>
+        void WriteConsecutiveByte(int offset, byte data) => WriteByte(offset, data);
+
         void RegisterReadInterceptor(MapperBase.ReadInterceptor readInterceptor, int offset);
 
         void RegisterReadInterceptor(MapperBase.ReadInterceptor readInterceptor, int offsetStart, int offsetEnd);
