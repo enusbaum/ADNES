@@ -190,8 +190,14 @@ namespace ADNES
         /// <param name="stopToken">Signals this Task to stop</param>
         private async Task Run(Machine machine, CancellationToken stopToken)
         {
-            //Frame Timing Stopwatch
+            //Throttle our frame rate to the desired rate (if required)
             var sw = Stopwatch.StartNew();
+            var frameLimiter = emulatorSpeed switch
+            {
+                EmulatorSpeed.Half => new FrameLimiter(30),
+                EmulatorSpeed.Normal => new FrameLimiter(60),
+                _ => null
+            };
 
             while (IsRunning && !stopToken.IsCancellationRequested)
             {
@@ -210,19 +216,8 @@ namespace ADNES
                     processFrameDelegate(machine.FrameBuffer);
                     machine.RenderedFrames++;
 
-                    //Throttle our frame rate here to the desired rate (if required)
-                    switch (emulatorSpeed)
-                    {
-                        case EmulatorSpeed.Turbo:
-                            continue;
-                        case EmulatorSpeed.Normal when sw.ElapsedMilliseconds < 17:
-                            await Task.Delay((int)(17 - sw.ElapsedMilliseconds));
-                            break;
-                        case EmulatorSpeed.Half when sw.ElapsedMilliseconds < 32:
-                            await Task.Delay((int)(32 - sw.ElapsedMilliseconds));
-                            break;
-                    }
-                    sw.Restart();
+                    if (frameLimiter != null)
+                        await Task.Delay(frameLimiter.CompleteFrame(sw.Elapsed));
                 }
             }
         }
