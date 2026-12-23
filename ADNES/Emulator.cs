@@ -112,9 +112,9 @@ namespace ADNES
         };
 
         /// <summary>
-        ///     Event used to pause the Emulator Task
+        ///     How often to check if we're still paused, in milliseconds
         /// </summary>
-        private readonly AutoResetEvent _pauseEvent = new(false);
+        private const int PauseCheckInterval = 10;
 
         /// <summary>
         ///     Used to stop the current Emulator Task, each one gets its own
@@ -212,13 +212,15 @@ namespace ADNES
             if (!IsRunning || State != EmulatorState.Paused) return;
 
             _state = EmulatorState.Running;
-            _pauseEvent.Set();
         }
 
         /// <summary>
         ///     Method used to Run the Emulator Task
         ///
         ///     Task will run until the Emulator is stopped or restarted
+        ///
+        ///     It never blocks its thread and lets go of it after every frame. In a browser there's only one, which has to
+        ///     update the page as well.
         /// </summary>
         /// <param name="machine">The Machine to run, which belongs to this Task alone</param>
         /// <param name="audioOutput">Where the Machine sends its sound, or null if there is none</param>
@@ -231,12 +233,9 @@ namespace ADNES
 
             while (IsRunning && !stopToken.IsCancellationRequested)
             {
-                //Monitor the PauseEvent to see if we need to pause the emulator
                 if (_state == EmulatorState.Paused)
                 {
-                    WaitHandle.WaitAny([_pauseEvent, stopToken.WaitHandle]);
-
-                    //We may have been stopped while we were paused, so check again before carrying on
+                    await Task.Delay(PauseCheckInterval);
                     continue;
                 }
 
@@ -251,6 +250,9 @@ namespace ADNES
 
                     if (frameLimiter != null)
                         await Task.Delay(frameLimiter.CompleteFrame(sw.Elapsed));
+
+                    //There might not have been anything to wait for
+                    await Task.Yield();
                 }
             }
         }

@@ -97,6 +97,7 @@ Every cycle, `Mixer` combines the outputs of the channels and `Output/AudioOutpu
 ### Threading and buffers
 
 - Each run has its own `Machine` and `CancellationToken`. `Start()` cancels the previous run without waiting for it, because it may be inside a host delegate that is waiting on the thread calling `Start()`. Keep per-run state in `Machine`, not in `Emulator`.
+- `Emulator.Run` never blocks and yields after every frame, because a browser has a single thread that it shares with the page.
 - The host's delegate runs synchronously on the emulation thread, so a slow delegate slows emulation.
 - Every frame passes the same live `FrameBuffer` array. `ColorHelper` and `BitmapHelper` also return shared static buffers. Hosts must copy anything they keep. The audio samples are a new array each time.
 - Exceptions in the loop, the delegate included, are swallowed by the unobserved task: frames stop while `IsRunning` stays `true`. When a ROM "hangs" or shows nothing, inspect `EmulatorTask.Exception` or drive `CPU.Core` directly to see the exception.

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Threading;
+using System.Threading.Tasks;
 using ADNES.Enums;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -176,6 +177,26 @@ namespace ADNES.Tests
 
             Assert.AreEqual(EmulatorState.Paused, _emulator.State);
             Assert.AreEqual(frames, _frames);
+        }
+
+        /// <summary>
+        ///     A browser only has one thread, which its page needs as well. The page would freeze if the Emulator held on to it.
+        /// </summary>
+        [TestMethod]
+        [DataRow(false, DisplayName = "Running")]
+        [DataRow(true, DisplayName = "Paused")]
+        public void SingleThread_IsSharedWithHost(bool isPaused)
+        {
+            //Runs one task at a time
+            var singleThread = new TaskFactory(new ConcurrentExclusiveSchedulerPair().ExclusiveScheduler);
+            singleThread.StartNew(_emulator.Start);
+            WaitForFrames(1);
+            if (isPaused)
+                PauseAndWait();
+
+            var hostTask = singleThread.StartNew(() => { });
+
+            Assert.IsTrue(hostTask.Wait(Timeout), "The Emulator didn't let go of the thread");
         }
 
         [TestMethod]
