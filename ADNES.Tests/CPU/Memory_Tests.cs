@@ -1,0 +1,159 @@
+﻿using System.Collections.Generic;
+using ADNES.Cartridge.Mappers;
+using ADNES.Cartridge.Mappers.Enums;
+using ADNES.Controller;
+using ADNES.Controller.Enums;
+using ADNES.CPU;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace ADNES.Tests.CPU
+{
+    /// <summary>
+    ///     Unit Tests for the CPU memory map
+    ///     https://www.nesdev.org/wiki/CPU_memory_map
+    /// </summary>
+    [TestClass]
+    public class Memory_Tests
+    {
+        private readonly RecordingMapper _mapper = new();
+        private readonly NESController _controller = new();
+        private readonly Memory _memory;
+
+        public Memory_Tests()
+        {
+            _memory = new Memory(_mapper, _controller)
+            {
+                SynchronizePPU = () => _mapper.Log.Add("Synchronize")
+            };
+        }
+
+        /// <summary>
+        ///     There are only 2KB of RAM, which repeat 4 times
+        /// </summary>
+        [TestMethod]
+        [DataRow(0x0000, 0x0800)]
+        [DataRow(0x07FF, 0x1FFF)]
+        [DataRow(0x1234, 0x0234)]
+        public void RAM_RepeatsEvery2KB(int writeAddress, int readAddress)
+        {
+            _memory.WriteByte(writeAddress, 0x99);
+
+            Assert.AreEqual(0x99, _memory.ReadByte(readAddress));
+            Assert.AreEqual(0, _memory.ReadByte(readAddress ^ 1));
+            Assert.AreEqual(0, _mapper.Log.Count);
+        }
+
+        [TestMethod]
+        [DataRow(0x2000, 0x2000)]
+        [DataRow(0x2007, 0x2007)]
+        [DataRow(0x2008, 0x2000)]
+        [DataRow(0x3456, 0x2006)]
+        [DataRow(0x3FFF, 0x2007)]
+        public void PPURegisters_RepeatEvery8Bytes(int address, int register)
+        {
+            _memory.ReadByte(address);
+            _memory.WriteByte(address, 0x99);
+
+            CollectionAssert.AreEqual(
+                new[] { "Synchronize", $"Read {register:X4}", "Synchronize", $"Write {register:X4} 99" }, _mapper.Log);
+        }
+
+        /// <summary>
+        ///     Reads of the cartridge don't affect the PPU, but writes can switch the bank it's drawing from
+        /// </summary>
+        [TestMethod]
+        [DataRow(0x4020)]
+        [DataRow(0x6000)]
+        [DataRow(0x8000)]
+        [DataRow(0xFFFF)]
+        public void Cartridge_IsConnectedFrom4020(int address)
+        {
+            Assert.AreEqual(RecordingMapper.ReadValue, _memory.ReadByte(address));
+            _memory.WriteByte(address, 0x99);
+
+            CollectionAssert.AreEqual(new[] { $"Read {address:X4}", "Synchronize", $"Write {address:X4} 99" }, _mapper.Log);
+        }
+
+        [TestMethod]
+        public void OAMDMA_WriteReachesThePPU()
+        {
+            _memory.WriteByte(0x4014, 0x02);
+
+            CollectionAssert.AreEqual(new[] { "Synchronize", "Write 4014 02" }, _mapper.Log);
+        }
+
+        /// <summary>
+        ///     The APU and the rest of this range are inside the CPU, so the cartridge isn't involved
+        /// </summary>
+        [TestMethod]
+        [DataRow(0x4000)]
+        [DataRow(0x4013)]
+        [DataRow(0x4015)]
+        [DataRow(0x4017)]
+        [DataRow(0x4018)]
+        [DataRow(0x401F)]
+        public void InternalRegisters_DoNotReachTheCartridge(int address)
+        {
+            _memory.ReadByte(address);
+            _memory.WriteByte(address, 0x99);
+
+            Assert.AreEqual(0, _mapper.Log.Count);
+        }
+
+        [TestMethod]
+        [DataRow(0x10000, 0x0000)]
+        [DataRow(0x10123, 0x0123)]
+        public void Address_WrapsAt16Bits(int address, int expectedAddress)
+        {
+            _memory.WriteByte(address, 0x99);
+
+            Assert.AreEqual(0x99, _memory.ReadByte(expectedAddress));
+            Assert.AreEqual(0x99, _memory.ReadByte(address));
+        }
+
+        /// <summary>
+        ///     Controllers only connect to the lowest bits. The others keep what was last on the data bus, which is the upper half
+        ///     of the address. Some games, such as Paperboy, only recognize a button if the whole byte is $41.
+        ///
+        ///     https://www.nesdev.org/wiki/Controller_reading#Unconnected_data_lines_and_open_bus
+        /// </summary>
+        [TestMethod]
+        public void Controller_UnconnectedBitsAreOpenBus()
+        {
+            _controller.ButtonPress(Buttons.B);
+            _memory.WriteByte(0x4016, 1);
+            _memory.WriteByte(0x4016, 0);
+
+            Assert.AreEqual(0x40, _memory.ReadByte(0x4016), "A");
+            Assert.AreEqual(0x41, _memory.ReadByte(0x4016), "B");
+            Assert.AreEqual(0x40, _memory.ReadByte(0x4016), "Select");
+        }
+
+        [TestMethod]
+        [DataRow(0x4000, DisplayName = "Write-only APU register")]
+        [DataRow(0x4014, DisplayName = "OAM DMA")]
+        [DataRow(0x4017, DisplayName = "Second controller, not connected")]
+        [DataRow(0x401F, DisplayName = "Disabled test register")]
+        public void NothingConnected_ReadsAsOpenBus(int address) => Assert.AreEqual(0x40, _memory.ReadByte(address));
+
+        /// <summary>
+        ///     Keeps track of what reaches the cartridge
+        /// </summary>
+        private class RecordingMapper : MapperBase, IMapper
+        {
+            public const byte ReadValue = 0x5A;
+
+            public List<string> Log { get; } = [];
+
+            public NametableMirroring NametableMirroring { get; set; }
+
+            public byte ReadByte(int offset)
+            {
+                Log.Add($"Read {offset:X4}");
+                return ReadValue;
+            }
+
+            public void WriteByte(int offset, byte data) => Log.Add($"Write {offset:X4} {data:X2}");
+        }
+    }
+}

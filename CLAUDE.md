@@ -57,7 +57,7 @@ This is the key design idea. The CPU and the PPU hold the same `IMapper` and cal
 
 PPU registers are **interceptors**: the `PPU.Core` constructor registers a delegate per address, and the mapper dispatches to it. The CPU and PPU therefore never reference each other. OAM DMA follows the same route: a write to `$4014` reaches the PPU's interceptor, which calls `Machine.DMATransfer`, which copies from CPU memory and queues 513 or 514 idle CPU cycles.
 
-`CPU/Memory.cs` handles `$4000-$4017` itself and forwards only `$4014`. `$4016` is controller 1; everything else in the range reads as 0 and ignores writes.
+`CPU/Memory.cs` handles `$4000-$4017` itself and forwards only `$4014`. `$4016` is controller 1; everything else in the range ignores writes and reads as open bus (`$40`), except `$4015`, which reads as 0.
 
 The mapper also owns `NametableMirroring`, which `PPU/Memory.cs` consults on every VRAM access because MMC1 changes it at runtime.
 

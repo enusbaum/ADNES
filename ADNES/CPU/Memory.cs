@@ -18,6 +18,14 @@ namespace ADNES.CPU
         private readonly byte[] _internalRam = new byte[2048];
 
         /// <summary>
+        ///     Nothing drives the data bus when the CPU reads something that isn't connected, so it gets the last value that was
+        ///     on it. For the registers at $4000 that's the upper half of their address, which was read as part of the instruction.
+        ///
+        ///     https://www.nesdev.org/wiki/Open_bus_behavior
+        /// </summary>
+        private const byte OpenBus = 0x40;
+
+        /// <summary>
         ///     Invoked before accessing anything that affects (or is affected by) the PPU, so it can catch up with the CPU
         /// </summary>
         public Action SynchronizePPU { get; set; }
@@ -43,27 +51,21 @@ namespace ADNES.CPU
                 return memoryMapper.ReadByte(0x2000 + offset % 8);
             }
 
-            //NES APU & I/O Registers
-            if (offset <= 0x4017)
+            //NES APU & I/O Registers, followed by functionality that is normally disabled
+            if (offset <= 0x401F)
             {
-                switch (offset)
+                return offset switch
                 {
-                    case 0x4016:
-                        return controller.ReadController();
-                    default:
-                        return 0x0;
-                }
+                    //APU status. The APU isn't connected, so none of its channels are playing.
+                    0x4015 => 0x0,
+                    //The controller is only connected to the lowest bits
+                    0x4016 => (byte)(OpenBus | controller.ReadController()),
+                    _ => OpenBus
+                };
             }
 
-            //APU and I/O functionality that is normally disabled
-            if (offset <= 0x401F)
-                return 0x0;
-
-            //Cartridge space: PRG ROM, PRG RAM, and mapper registers 
-            if (offset >= 0x4020) 
-                return memoryMapper.ReadByte(offset);
-
-            throw new Exception($"Invalid CPU read at address {offset:X4}");
+            //Cartridge space: PRG ROM, PRG RAM, and mapper registers
+            return memoryMapper.ReadByte(offset);
         }
 
         /// <summary>
@@ -99,31 +101,18 @@ namespace ADNES.CPU
                 return;
             }
 
-            //NES APU & I/O Registers
-            if (offset <= 0x4017) 
+            //NES APU & I/O Registers, followed by functionality that is normally disabled
+            if (offset <= 0x401F)
             {
-                switch (offset)
-                {
-                    case 0x4016:
-                        controller.SignalController(data);
-                        break;
-                }
+                if (offset == 0x4016)
+                    controller.SignalController(data);
+
                 return;
             }
-
-            //APU and I/O functionality that is normally disabled
-            if (offset <= 0x401F)
-                return;
 
             //Cartridge space: PRG ROM, PRG RAM, and mapper registers, which can switch the CHR bank or nametable mirroring
-            if (offset is >= 0x4020 and <= 0xFFFF)
-            {
-                SynchronizePPU?.Invoke();
-                memoryMapper.WriteByte(offset, data);
-                return;
-            }
-            
-            throw new Exception($"Invalid CPU write to address {offset:X4}");
+            SynchronizePPU?.Invoke();
+            memoryMapper.WriteByte(offset, data);
         }
     }
 }
