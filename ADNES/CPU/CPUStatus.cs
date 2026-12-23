@@ -33,16 +33,6 @@ namespace ADNES.CPU
         public bool DecimalMode { get; set; }
 
         /// <summary>
-        ///     Unused by the 6502 in the NES
-        /// </summary>
-        public bool Bit4 { get; set; }
-
-        /// <summary>
-        ///     Unused by the 6502 in the NES
-        /// </summary>
-        public bool Bit5 { get; set; }
-
-        /// <summary>
         ///     Overflow: 1 if last ADC or SBC resulted in signed overflow, or D6 from last BIT
         /// </summary>
         public bool Overflow { get; set; }
@@ -61,26 +51,24 @@ namespace ADNES.CPU
         {
             //Default CPU Status State
             InterruptDisable = true;
-            Bit5 = true;
-            Bit4 = false;
         }
 
         /// <summary>
         ///     Returns value representing this instance of the CPU Status register as a byte
+        ///
+        ///     The two bits that aren't flags only exist in the byte that's pushed to the stack: bit 5 is always set, and bit 4
+        ///     (the "B flag") is added by PHP and BRK
         /// </summary>
         /// <returns></returns>
         public byte ToByte()
         {
-            byte output = 0x00;
+            byte output = 1 << 5;
 
             if (Negative)
                 output = output.SetFlag(1 << 7);
 
             if (Overflow)
                 output = output.SetFlag(1 << 6);
-
-            if (Bit5)
-                output = output.SetFlag(1 << 5);
 
             if (DecimalMode)
                 output = output.SetFlag(1 << 3);
@@ -106,8 +94,6 @@ namespace ADNES.CPU
             Zero = value.IsBitSet(1);
             InterruptDisable = value.IsBitSet(2);
             DecimalMode = value.IsBitSet(3);
-            Bit4 = value.IsBitSet(4);
-            Bit5 = true;
             Overflow = value.IsBitSet(6);
             Negative = value.IsBitSet(7);
         }

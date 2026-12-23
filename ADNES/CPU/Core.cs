@@ -1199,7 +1199,7 @@ namespace ADNES.CPU
         ///     The flags will take on new states as determined by the value pulled.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        private void PLP() => Status.FromByte((byte) (PopByte() & ~0b00010000));
+        private void PLP() => Status.FromByte(PopByte());
 
         /// <summary>
         ///     RLA - Undocumented Opcode
