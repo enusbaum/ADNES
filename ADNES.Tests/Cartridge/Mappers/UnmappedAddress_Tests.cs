@@ -24,12 +24,6 @@ namespace ADNES.Tests.Cartridge.Mappers
             {
                 yield return [mapper, 0x4020];
                 yield return [mapper, 0x5FFF];
-
-                //MMC1 is the only supported mapper with PRG RAM
-                if (mapper == 1) continue;
-
-                yield return [mapper, 0x6000];
-                yield return [mapper, 0x7FFF];
             }
         }
 

@@ -24,12 +24,6 @@ namespace ADNES.Cartridge.Mappers
         /// </summary>
         private readonly int _prgRomBanks;
 
-        /// <summary>
-        ///     PRG RAM
-        ///
-        ///     32kb Capacity
-        /// </summary>
-        private readonly byte[] _prgRam = new byte[0x8000];
 
         /// <summary>
         ///     CHR ROM
@@ -105,7 +99,7 @@ namespace ADNES.Cartridge.Mappers
 
             // PRG RAM Bank == $6000-$7FFF
             if (offset <= 0x7FFF)
-                return _usePrgRam ? _prgRam[offset - 0x6000] : ReadOpenBus(offset);
+                return _usePrgRam ? PrgRam[offset - 0x6000] : ReadOpenBus(offset);
 
             // PRG Bank 0 == $8000-$BFFF
             // PRG Bank 1 == $C000-$FFFF
@@ -160,7 +154,7 @@ namespace ADNES.Cartridge.Mappers
             if (offset <= 0x7FFF)
             {
                 if (_usePrgRam)
-                    _prgRam[offset - 0x6000] = data;
+                    PrgRam[offset - 0x6000] = data;
 
                 return;
             }

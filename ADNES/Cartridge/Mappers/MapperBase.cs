@@ -19,6 +19,15 @@ namespace ADNES.Cartridge.Mappers
         protected ReadInterceptor currentReadInterceptor;
         protected WriteInterceptor currentWriteInterceptor;
 
+        /// <summary>
+        ///     PRG RAM, connected at $6000-$7FFF
+        ///
+        ///     Not every cartridge has it, but the iNES header doesn't reliably say which ones do. The format says to assume 8KB.
+        ///
+        ///     More Info: https://www.nesdev.org/wiki/INES#Flags_8
+        /// </summary>
+        protected readonly byte[] PrgRam = new byte[0x2000];
+
         protected MapperBase() { }
 
         /// <summary>
