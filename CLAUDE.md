@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-ADNES ("Another dotnet NES Emulator") is a C# NES emulator shipped as a NuGet library. There is no executable or UI: a host application passes in an iNES ROM and a delegate, and receives 256x240 frames. The code aims to balance readability (it is meant to be learned from) with performance.
+ADNES ("Another dotnet NES Emulator") is a C# NES emulator shipped as a NuGet library. There is no executable or UI: a host application passes in an iNES ROM and delegates, and receives 256x240 frames and, if it wants, sound. The code aims to balance readability (it is meant to be learned from) with performance.
 
 - `ADNES/`: the library, with no package dependencies
 - `ADNES.Tests/`: MSTest project; folders mirror the library
@@ -90,13 +90,15 @@ To add a mapper, extend `MapperBase`, implement `IMapper`, and add it to the swi
 
 `Core` decodes the registers and ticks once per CPU cycle, at the start of the cycle. `Channels/` has a class for each channel, which are built from the parts in `Units/`. `FrameCounter` is the clock that drives those parts.
 
-It doesn't produce any sound yet: the channels only keep track of how long their notes last. The DMC isn't connected.
+Only the pulse channels can be heard yet: the triangle and noise only keep track of how long their notes last, and the DMC isn't connected.
+
+Every cycle, `Mixer` combines the outputs of the channels and `Output/AudioOutput` averages them into samples (48 kHz, 16-bit, mono). `Emulator` passes those on to the host right after each frame. ADNES never plays them itself, because that takes a different library on every operating system. Without an audio delegate, or in `Turbo`, there is no `AudioOutput` and the APU only does what games can notice.
 
 ### Threading and buffers
 
 - Each run has its own `Machine` and `CancellationToken`. `Start()` cancels the previous run without waiting for it, because it may be inside a host delegate that is waiting on the thread calling `Start()`. Keep per-run state in `Machine`, not in `Emulator`.
 - The host's delegate runs synchronously on the emulation thread, so a slow delegate slows emulation.
-- Every frame passes the same live `FrameBuffer` array. `ColorHelper` and `BitmapHelper` also return shared static buffers. Hosts must copy anything they keep.
+- Every frame passes the same live `FrameBuffer` array. `ColorHelper` and `BitmapHelper` also return shared static buffers. Hosts must copy anything they keep. The audio samples are a new array each time.
 - Exceptions in the loop, the delegate included, are swallowed by the unobserved task: frames stop while `IsRunning` stays `true`. When a ROM "hangs" or shows nothing, inspect `EmulatorTask.Exception` or drive `CPU.Core` directly to see the exception.
 
 ## Tests

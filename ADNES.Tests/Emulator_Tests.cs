@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Threading;
 using ADNES.Controller.Enums;
 using ADNES.Enums;
@@ -90,6 +91,54 @@ namespace ADNES.Tests
             var elapsed = frameTimes[frames - 1] - frameTimes[0];
             Assert.IsTrue(elapsed > TimeSpan.FromSeconds((frames - 4.0) / framesPerSecond), $"Took {elapsed}");
         }
+
+        /// <summary>
+        ///     Runs an emulator that plays sound and returns the number of samples for each frame. Stops after the given number of
+        ///     frames.
+        /// </summary>
+        private static List<int> CountSamples(EmulatorSpeed speed, int frames)
+        {
+            var counts = new List<int>();
+            var renderedFrames = 0;
+            var done = new ManualResetEventSlim();
+            var emulator = new Emulator(ShowColor(0x2A), _ =>
+            {
+                if (++renderedFrames > frames)
+                    done.Set();
+            }, speed, samples =>
+            {
+                if (counts.Count < frames)
+                    counts.Add(samples.Length);
+            });
+
+            emulator.Start();
+            Assert.IsTrue(done.Wait(Timeout));
+            emulator.Stop();
+            Assert.IsTrue(emulator.EmulatorTask.Wait(Timeout));
+
+            return counts;
+        }
+
+        /// <summary>
+        ///     The first frame is shorter, since the PPU starts in the middle of it
+        /// </summary>
+        [TestMethod]
+        [DataRow(EmulatorSpeed.Normal, 800)]
+        [DataRow(EmulatorSpeed.Half, 1600)]
+        public void Audio_IsPassedOnWithEveryFrame(EmulatorSpeed speed, int expected)
+        {
+            var counts = CountSamples(speed, frames: 5);
+
+            Assert.AreEqual(5, counts.Count);
+            foreach (var count in counts.Skip(1))
+                Assert.AreEqual(expected, count, 1);
+        }
+
+        /// <summary>
+        ///     There would be far more samples than can be played
+        /// </summary>
+        [TestMethod]
+        public void Audio_InTurbo_IsSilent() => Assert.AreEqual(0, CountSamples(EmulatorSpeed.Turbo, frames: 5).Count);
 
         [TestMethod]
         public void LoadRom_WhileStopped_ReplacesROM()

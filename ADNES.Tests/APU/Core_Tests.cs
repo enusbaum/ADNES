@@ -1,4 +1,7 @@
-﻿using ADNES.APU;
+﻿using System;
+using System.Linq;
+using ADNES.APU;
+using ADNES.APU.Output;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace ADNES.Tests.APU
@@ -20,12 +23,29 @@ namespace ADNES.Tests.APU
         private const byte Noise = 0x08;
         private const byte FrameIRQ = 0x40;
 
-        private readonly Core _apu = new();
+        private readonly AudioOutput _output = new(framesPerSecond: 60);
+        private readonly Core _apu;
+
+        public Core_Tests()
+        {
+            _apu = new Core(_output);
+        }
 
         private void Run(int cycles)
         {
             for (var i = 0; i < cycles; i++)
                 _apu.Tick();
+        }
+
+        /// <summary>
+        ///     Runs for a while and returns how loud it was at its loudest, from 0 to 32767
+        /// </summary>
+        /// <param name="cycles"></param>
+        private int ListenFor(int cycles)
+        {
+            _output.TakeSamples();
+            Run(cycles);
+            return _output.TakeSamples().Max(sample => Math.Abs((int)sample));
         }
 
         /// <summary>
@@ -86,6 +106,48 @@ namespace ADNES.Tests.APU
 
             Run(15_000);
             Assert.AreEqual((byte)channel, _apu.ReadStatus());
+        }
+
+        /// <summary>
+        ///     The volume goes down by 1 at every quarter frame, so it takes 16 of them (4 video frames) to fade out completely
+        /// </summary>
+        [TestMethod]
+        [DataRow(0x4000, DisplayName = "Pulse 1")]
+        [DataRow(0x4004, DisplayName = "Pulse 2")]
+        public void Volume_FadesOut(int register)
+        {
+            _apu.Write(Status, 0x0F);
+            _apu.Write(register, 0x00);
+            _apu.Write(register + 2, 0x80);
+            _apu.Write(register + 3, 0x01 << 3);
+
+            Assert.IsTrue(ListenFor(30_000) > 1000, "Start");
+
+            Run(30_000 * 4);
+            Assert.IsTrue(ListenFor(30_000) < 10, "End");
+        }
+
+        /// <summary>
+        ///     When sliding up, the first channel goes 1 further than the second. Here that takes it to 7, which is too high to be
+        ///     played, while the second one stays at 8.
+        ///
+        ///     https://www.nesdev.org/wiki/APU_Sweep#Calculating_the_target_period
+        /// </summary>
+        [TestMethod]
+        [DataRow(0x4000, false, DisplayName = "Pulse 1")]
+        [DataRow(0x4004, true, DisplayName = "Pulse 2")]
+        public void Sweep_DiffersBetweenPulseChannels(int register, bool canBeHeard)
+        {
+            _apu.Write(Status, 0x0F);
+            _apu.Write(register, 0xBF);
+            _apu.Write(register + 1, 0x89);
+            _apu.Write(register + 2, 16);
+            _apu.Write(register + 3, 0x00);
+            Assert.IsTrue(ListenFor(10_000) > 1000);
+
+            //It slides at every half frame, which is about every 15,000 cycles. This listens between the first and the second.
+            Run(6_000);
+            Assert.AreEqual(canBeHeard, ListenFor(10_000) > 1000);
         }
 
         [TestMethod]

@@ -1,4 +1,5 @@
-﻿using ADNES.Cartridge.Mappers;
+﻿using ADNES.APU.Output;
+using ADNES.Cartridge.Mappers;
 using ADNES.Controller;
 using ADNES.CPU;
 
@@ -76,11 +77,12 @@ namespace ADNES
         /// </summary>
         /// <param name="memoryMapper">Cartridge Memory Mapper</param>
         /// <param name="controller">NES Controller (Player 1)</param>
-        public Machine(IMapper memoryMapper, IController controller)
+        /// <param name="audioOutput">Where the sound goes, or null if nobody is listening</param>
+        public Machine(IMapper memoryMapper, IController controller, AudioOutput audioOutput = null)
         {
             _ppu = new PPU.Core(memoryMapper, DMATransfer);
 
-            _apu = new APU.Core();
+            _apu = new APU.Core(audioOutput);
             _cpu = new Core(memoryMapper, controller, _apu) { Cycles = StartupCycles };
             _cpu.CPUMemory.Synchronize = Synchronize;
         }

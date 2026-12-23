@@ -1,4 +1,5 @@
 ﻿using ADNES.APU.Channels;
+using ADNES.APU.Output;
 using ADNES.Common.Extensions;
 
 namespace ADNES.APU
@@ -10,10 +11,11 @@ namespace ADNES.APU
     ///
     ///     https://www.nesdev.org/wiki/APU
     /// </summary>
-    internal class Core
+    /// <param name="audioOutput">Where the sound goes, or null if nobody is listening</param>
+    internal class Core(AudioOutput audioOutput = null)
     {
-        private readonly Pulse _pulse1 = new();
-        private readonly Pulse _pulse2 = new();
+        private readonly Pulse _pulse1 = new(isPulse1: true);
+        private readonly Pulse _pulse2 = new(isPulse1: false);
         private readonly Triangle _triangle = new();
         private readonly Noise _noise = new();
         private readonly FrameCounter _frameCounter = new();
@@ -89,15 +91,29 @@ namespace ADNES.APU
         {
             _isOddCycle = !_isOddCycle;
 
+            if (_isOddCycle)
+            {
+                _pulse1.Tick();
+                _pulse2.Tick();
+            }
+
             _frameCounter.Tick();
+
+            if (_frameCounter.IsQuarterFrame)
+            {
+                _pulse1.TickQuarterFrame();
+                _pulse2.TickQuarterFrame();
+            }
 
             if (_frameCounter.IsHalfFrame)
             {
-                _pulse1.LengthCounter.Tick();
-                _pulse2.LengthCounter.Tick();
+                _pulse1.TickHalfFrame();
+                _pulse2.TickHalfFrame();
                 _triangle.LengthCounter.Tick();
                 _noise.LengthCounter.Tick();
             }
+
+            audioOutput?.Add(Mixer.Mix(_pulse1.Output, _pulse2.Output, triangle: 0, noise: 0, dmc: 0));
         }
     }
 }

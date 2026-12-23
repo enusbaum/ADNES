@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Linq;
+using ADNES.APU.Output;
 using ADNES.Cartridge;
 using ADNES.Cartridge.Mappers;
 using ADNES.Cartridge.Mappers.Enums;
@@ -234,6 +235,34 @@ namespace ADNES.Tests
             var earliest = Enumerable.Range(0, 3).Min(CyclesUntilAPUIRQ);
 
             Assert.AreEqual(29_833, earliest);
+        }
+
+        /// <summary>
+        ///     Plays a note the way a game does, and measures its pitch
+        /// </summary>
+        [TestMethod]
+        public void Pulse_PlaysNoteAtTheRightPitch()
+        {
+            var rom = TestRom.BuildProgram(
+                0xA9, 0x01, 0x8D, 0x15, 0x40, //Enable pulse 1
+                0xA9, 0xBF, 0x8D, 0x00, 0x40, //50% duty cycle at full volume, until it's silenced
+                0xA9, 0x08, 0x8D, 0x01, 0x40, //No sweep
+                0xA9, 0xFD, 0x8D, 0x02, 0x40, //Period 253, which is an A of 440 Hz
+                0xA9, 0x00, 0x8D, 0x03, 0x40,
+                0x4C, 0x19, 0xC0);            //JMP to itself
+            var output = new AudioOutput(framesPerSecond: 60);
+            var machine = new Machine(new NESCartridge(rom).MemoryMapper, new NESController(), output);
+
+            //The first frame is only a small part of one
+            while (!machine.Step()) { }
+            output.TakeSamples();
+
+            for (var frame = 0; frame < 60; frame++)
+                while (!machine.Step()) { }
+            var samples = output.TakeSamples();
+
+            var waves = samples.Zip(samples.Skip(1)).Count(pair => pair.First < 0 && pair.Second >= 0);
+            Assert.AreEqual(440, waves, 1);
         }
 
         /// <summary>
