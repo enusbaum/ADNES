@@ -15,7 +15,7 @@ namespace ADNES.Cartridge.Mappers
         /// <summary>
         ///     PRG ROM
         ///
-        ///     256kb Capacity
+        ///     512kb Capacity
         /// </summary>
         private readonly byte[] _prgRom;
 
@@ -302,24 +302,29 @@ namespace ADNES.Cartridge.Mappers
                     throw new ArgumentException("Invalid CHR Mode Specified");
             }
 
+            //The PRG bank number only reaches 16 banks (256KB). Cartridges with 512KB use bit 4 of the CHR bank to select which
+            //half of PRG ROM that's in: https://www.nesdev.org/wiki/SxROM#SUROM
+            var firstPrgBank = _prgRomBanks > 16 ? _chrBank0 & 0x10 : 0;
+            var lastPrgBank = Math.Min(firstPrgBank + 16, _prgRomBanks) - 1;
+
             switch (_currentPrgMode)
             {
                 case 0:
                 case 1: //32KB (16KB+16KB contiguous) Switched, the bank number is in 16KB units with the low bit ignored
-                    _prgBank0Offset = (_prgBank & 0xE) * 0x4000;
+                    _prgBank0Offset = (firstPrgBank + (_prgBank & 0xE)) * 0x4000;
                     _prgBank1Offset = _prgBank0Offset + 0x4000;
                     break;
                 case 2: //16KB Fixed (First) + 16KB Switched
                     //Fixed first bank at $8000
-                    _prgBank0Offset = 0;
+                    _prgBank0Offset = firstPrgBank * 0x4000;
                     //Switched 16KB bank at $C000
-                    _prgBank1Offset = (_prgBank & 0xF) * 0x4000;
+                    _prgBank1Offset = (firstPrgBank + (_prgBank & 0xF)) * 0x4000;
                     break;
                 case 3: //16KB Switched + 16KB Fixed (Last)
                     //Switched 16 KB bank at $8000
-                    _prgBank0Offset = (_prgBank & 0xF) * 0x4000;
+                    _prgBank0Offset = (firstPrgBank + (_prgBank & 0xF)) * 0x4000;
                     //Fixed last bank at $C000
-                    _prgBank1Offset = (_prgRomBanks - 1) * 0x4000;
+                    _prgBank1Offset = lastPrgBank * 0x4000;
                     break;
                 default:
                     throw new ArgumentException("Invalid PRG Mode Specified");

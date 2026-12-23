@@ -1,5 +1,6 @@
 ﻿using ADNES.Cartridge;
 using ADNES.Cartridge.Mappers;
+using ADNES.Cartridge.Mappers.Enums;
 using ADNES.CPU;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -253,6 +254,120 @@ namespace ADNES.Tests.Cartridge.Mappers
 
             Assert.AreEqual(4, mapper.ReadByte(0x8000));
             Assert.AreEqual(7, mapper.ReadByte(0xC000));
+        }
+
+        /// <summary>
+        ///     The PRG bank register only reaches 256KB. Cartridges with 512KB, such as Dragon Warrior III and IV, select
+        ///     which half it's for with bit 4 of the CHR bank. They don't need it for CHR because they only have 8KB of RAM.
+        ///
+        ///     https://www.nesdev.org/wiki/SxROM#SUROM
+        /// </summary>
+        [TestMethod]
+        [DataRow(PRGFixedLast_CHR8K, 0x00, 5, 15)]
+        [DataRow(PRGFixedLast_CHR8K, 0x10, 21, 31)]
+        [DataRow(PRGFixedFirst_CHR8K, 0x00, 0, 5)]
+        [DataRow(PRGFixedFirst_CHR8K, 0x10, 16, 21)]
+        [DataRow(PRG32K_CHR8K, 0x00, 4, 5)]
+        [DataRow(PRG32K_CHR8K, 0x10, 20, 21)]
+        public void PRG512K_CHRBankSelectsHalf(byte control, int chrBank, int expected8000, int expectedC000)
+        {
+            var mapper = CreateMapper(prgBanks: 32, chr4KBanks: 2, useChrRam: true);
+
+            WriteRegister(mapper, Control, control);
+            WriteRegister(mapper, PRGBank, 5);
+            WriteRegister(mapper, CHRBank0, (byte)chrBank);
+
+            Assert.AreEqual(expected8000, mapper.ReadByte(0x8000));
+            Assert.AreEqual(expectedC000, mapper.ReadByte(0xC000));
+        }
+
+        [TestMethod]
+        public void PRG256K_CHRBankDoesNotAffectPRG()
+        {
+            var mapper = CreateMapper(prgBanks: 16, chr4KBanks: 32);
+
+            WriteRegister(mapper, PRGBank, 5);
+            WriteRegister(mapper, CHRBank0, 0x10);
+
+            Assert.AreEqual(5, mapper.ReadByte(0x8000));
+            Assert.AreEqual(15, mapper.ReadByte(0xC000));
+        }
+
+        /// <summary>
+        ///     Anywhere in each 8KB range works
+        /// </summary>
+        [TestMethod]
+        [DataRow(0x8000, 0xA000, 0xC000, 0xE000)]
+        [DataRow(0x9FFF, 0xBFFF, 0xDFFF, 0xFFFF)]
+        public void Registers_AreSelectedByAddressOfLastWrite(int control, int chrBank0, int chrBank1, int prgBank)
+        {
+            var mapper = CreateMapper(prgBanks: 8, chr4KBanks: 8);
+
+            WriteRegister(mapper, control, PRGFixedLast_CHR4K);
+            WriteRegister(mapper, chrBank0, 2);
+            WriteRegister(mapper, chrBank1, 3);
+            WriteRegister(mapper, prgBank, 4);
+
+            Assert.AreEqual(2, mapper.ReadByte(0x0000));
+            Assert.AreEqual(3, mapper.ReadByte(0x1000));
+            Assert.AreEqual(4, mapper.ReadByte(0x8000));
+        }
+
+        [TestMethod]
+        [DataRow(0, nameof(NametableMirroring.SingleLower))]
+        [DataRow(1, nameof(NametableMirroring.SingleUpper))]
+        [DataRow(2, nameof(NametableMirroring.Vertical))]
+        [DataRow(3, nameof(NametableMirroring.Horizontal))]
+        public void Control_SelectsMirroring(int value, string expected)
+        {
+            var mapper = CreateMapper(prgBanks: 2, chr4KBanks: 2);
+            WriteRegister(mapper, Control, (byte)(value ^ 1));
+
+            WriteRegister(mapper, Control, (byte)value);
+
+            Assert.AreEqual(expected, mapper.NametableMirroring.ToString());
+        }
+
+        /// <summary>
+        ///     A reset fixes the last PRG bank at $C000 and forgets the bits written so far, but keeps everything else
+        /// </summary>
+        [TestMethod]
+        public void Reset_OnlyChangesPRGMode()
+        {
+            var mapper = CreateMapper(prgBanks: 8, chr4KBanks: 8);
+            WriteRegister(mapper, Control, 0b10010); //Vertical mirroring, 32K PRG, 4K CHR
+            WriteRegister(mapper, CHRBank0, 2);
+            WriteRegister(mapper, CHRBank1, 5);
+            WriteRegister(mapper, PRGBank, 4);
+            Assert.AreEqual(5, mapper.ReadByte(0xC000));
+
+            mapper.WriteByte(0x8000, 1);
+            mapper.WriteByte(0x8000, 0x80);
+
+            Assert.AreEqual(4, mapper.ReadByte(0x8000));
+            Assert.AreEqual(7, mapper.ReadByte(0xC000));
+            Assert.AreEqual(2, mapper.ReadByte(0x0000));
+            Assert.AreEqual(5, mapper.ReadByte(0x1000));
+            Assert.AreEqual(NametableMirroring.Vertical, mapper.NametableMirroring);
+            WriteRegister(mapper, PRGBank, 6);
+            Assert.AreEqual(6, mapper.ReadByte(0x8000));
+        }
+
+        [TestMethod]
+        public void CHRRAM_WritesGoToTheSelectedBank()
+        {
+            var mapper = CreateMapper(prgBanks: 2, chr4KBanks: 2, useChrRam: true);
+            WriteRegister(mapper, Control, PRGFixedLast_CHR4K);
+            WriteRegister(mapper, CHRBank0, 1);
+            WriteRegister(mapper, CHRBank1, 0);
+
+            mapper.WriteByte(0x0123, 0x11);
+            mapper.WriteByte(0x1123, 0x22);
+
+            Assert.AreEqual(0x11, mapper.ReadByte(0x0123));
+            Assert.AreEqual(0x22, mapper.ReadByte(0x1123));
+            WriteRegister(mapper, CHRBank0, 0);
+            Assert.AreEqual(0x22, mapper.ReadByte(0x0123));
         }
     }
 }
