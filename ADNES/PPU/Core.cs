@@ -373,12 +373,16 @@ namespace ADNES.PPU
 
             //------------------------------------
             // If we're not rendering anything this cycle, show the backdrop color and we're done for now
+            //
+            // PPUADDR replaces the backdrop with the color it points to, if it's pointing to one
+            // https://www.nesdev.org/wiki/PPU_palettes#Backdrop_override
             //------------------------------------
             if (!_registerPPUMASK.IsFlagSet(PPUMaskFlags.ShowSprites) &&
                 !_registerPPUMASK.IsFlagSet(PPUMaskFlags.ShowBackground))
             {
                 if (_scanLineState.IsFlagSet(ScanLineStateFlags.Visible) && _cycleState.IsFlagSet(CycleStateFlags.Visible))
-                    FrameBuffer[_currentScanline * 256 + (_currentCycle - 1)] = ReadPalette(0x3F00);
+                    FrameBuffer[_currentScanline * 256 + (_currentCycle - 1)] =
+                        ReadPalette(Math.Max(0x3F00, _registerPPUADDR & VRAMAddressMask));
 
                 return;
             }

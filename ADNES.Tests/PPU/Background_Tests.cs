@@ -231,5 +231,26 @@ namespace ADNES.Tests.PPU
             screen.Render(mask: Greyscale);
             Assert.AreEqual(0x10, screen.Pixel(0, 0));
         }
+
+        /// <summary>
+        ///     While rendering is disabled, PPUADDR selects the color that's drawn if it points to a palette
+        ///
+        ///     https://www.nesdev.org/wiki/PPU_palettes#Backdrop_override
+        /// </summary>
+        [TestMethod]
+        [DataRow(0x3F00, 0x00)]
+        [DataRow(0x3F06, 0x06)]
+        [DataRow(0x3FFD, 0x1D, DisplayName = "Mirror")]
+        [DataRow(0x2006, 0x00, DisplayName = "Not a palette")]
+        public void RenderingDisabled_ShowsColorThatPPUADDRPointsTo(int address, int expected)
+        {
+            var screen = new TestScreen();
+            screen.Render(mask: 0);
+
+            screen.SetVRAMAddress(address);
+            screen.RunFrame();
+
+            Assert.AreEqual((byte)expected, screen.Pixel(128, 120));
+        }
     }
 }
