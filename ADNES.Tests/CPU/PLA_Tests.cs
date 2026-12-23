@@ -33,5 +33,22 @@ namespace ADNES.Tests.CPU
             //Verify Stack
             Assert.AreEqual(0x01, cpu.A);
         }
+
+        [TestMethod]
+        [DataRow(0x42, false, false)]
+        [DataRow(0x80, false, true)]
+        [DataRow(0x00, true, false)]
+        public void PLA_SetsFlags(int value, bool zero, bool negative)
+        {
+            var cpu = new Core(new NROM([0x68], null)) { A = 0x55, SP = 0xFC };
+            cpu.CPUMemory.WriteByte(0x1FD, (byte)value);
+
+            cpu.Tick();
+
+            Assert.AreEqual((byte)value, cpu.A);
+            Assert.AreEqual(0xFD, cpu.SP);
+            Assert.AreEqual(zero, cpu.Status.Zero);
+            Assert.AreEqual(negative, cpu.Status.Negative);
+        }
     }
 }

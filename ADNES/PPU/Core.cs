@@ -343,16 +343,7 @@ namespace ADNES.PPU
             // Only Lines 0 to 239 are visible
             //---------------------------------
             if (_currentScanline < 240)
-            {
-                if (_currentScanline == -1)
-                {
-                    _scanLineState |= ScanLineStateFlags.PreRender;
-                }
-                else
-                {
-                    _scanLineState = ScanLineStateFlags.Visible;
-                }
-            }
+                _scanLineState = ScanLineStateFlags.Visible;
             else if (_currentScanline > 240)
             {
                 _scanLineState = ScanLineStateFlags.VBlank;

@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.Threading;
 using ADNES.Controller.Enums;
 using ADNES.Enums;
@@ -59,6 +61,34 @@ namespace ADNES.Tests
             emulator.Controller1.ButtonRelease(Buttons.A);
             AssertColorIsShown(0x00);
             emulator.Stop();
+        }
+
+        /// <summary>
+        ///     It can always take longer on a busy computer, but never less
+        /// </summary>
+        [TestMethod]
+        [DataRow(EmulatorSpeed.Normal, 60)]
+        [DataRow(EmulatorSpeed.Half, 30)]
+        public void Speed_LimitsFrameRate(EmulatorSpeed speed, int framesPerSecond)
+        {
+            const int frames = 12;
+            var frameTimes = new List<TimeSpan>();
+            var stopwatch = Stopwatch.StartNew();
+            var done = new ManualResetEventSlim();
+            var emulator = new Emulator(ShowColor(0x2A), _ =>
+            {
+                frameTimes.Add(stopwatch.Elapsed);
+                if (frameTimes.Count == frames)
+                    done.Set();
+            }, speed);
+
+            emulator.Start();
+            Assert.IsTrue(done.Wait(Timeout));
+            emulator.Stop();
+
+            //Leave some room, since a frame that's late makes the next ones come sooner to catch up
+            var elapsed = frameTimes[frames - 1] - frameTimes[0];
+            Assert.IsTrue(elapsed > TimeSpan.FromSeconds((frames - 4.0) / framesPerSecond), $"Took {elapsed}");
         }
 
         [TestMethod]

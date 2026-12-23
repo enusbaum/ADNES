@@ -66,6 +66,22 @@ namespace ADNES.Tests
         }
 
         /// <summary>
+        ///     Up to 3 frames are made up for
+        /// </summary>
+        [TestMethod]
+        public void CompleteFrame_AfterShortInterruption_CatchesUp()
+        {
+            //The second frame is due at 40ms, but completed 50ms later
+            var limiter = new FrameLimiter(50);
+            limiter.CompleteFrame(Milliseconds(1));
+
+            Assert.AreEqual(TimeSpan.Zero, limiter.CompleteFrame(Milliseconds(90)));
+            Assert.AreEqual(TimeSpan.Zero, limiter.CompleteFrame(Milliseconds(91)));
+            Assert.AreEqual(TimeSpan.Zero, limiter.CompleteFrame(Milliseconds(92)));
+            Assert.AreEqual(Milliseconds(7), limiter.CompleteFrame(Milliseconds(93)));
+        }
+
+        /// <summary>
         ///     Without this, the game would run at full speed after being paused until it made up for all of that time
         /// </summary>
         [TestMethod]

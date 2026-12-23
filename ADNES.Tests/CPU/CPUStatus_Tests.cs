@@ -57,5 +57,23 @@ namespace ADNES.Tests.CPU
             //The status is the third byte pushed, after the return address
             Assert.AreEqual((byte)0xEF, cpu.CPUMemory.ReadByte(0x0100 + stackPointer - 2));
         }
+
+        /// <summary>
+        ///     Flags that are set are in upper case
+        /// </summary>
+        [TestMethod]
+        [DataRow(0b11001111, "NODIZC")]
+        [DataRow(0b00000000, "nodizc")]
+        [DataRow(0b10000001, "NodizC")]
+        [DataRow(0b01001010, "nODiZc")]
+        [DataRow(0b00000100, "nodIzc")]
+        public void ToString_ShowsFlags(int value, string expected)
+        {
+            var status = new CPUStatus();
+
+            status.FromByte((byte)value);
+
+            Assert.AreEqual(expected, status.ToString());
+        }
     }
 }
