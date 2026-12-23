@@ -3,7 +3,7 @@
 namespace ADNES.Helpers
 {
     /// <summary>
-    ///     Converts the 8bpp value from the NES 2C02 PPU to a 32bpp BMP image
+    ///     Converts the 8bpp value from the NES 2C02 PPU to a 24bpp BMP image
     ///
     ///     This class is NOT THREAD SAFE (since the NES itself isn't multithreaded), and aims to be as fast as possible while
     ///     reducing allocations and garbage collection.
@@ -29,14 +29,14 @@ namespace ADNES.Helpers
             ImageBuffer[26] = 1; // Color planes
             ImageBuffer[28] = 24; // Bits per pixel
             ImageBuffer[30] = ImageBuffer[31] = ImageBuffer[32] = ImageBuffer[33] = 0; // No compression
-            BitConverter.GetBytes(ImageBuffer.Length).CopyTo(ImageBuffer, 34); // Image size
+            BitConverter.GetBytes(ImageBuffer.Length - HeaderSize).CopyTo(ImageBuffer, 34); // Image size
             ImageBuffer[38] = ImageBuffer[39] = ImageBuffer[42] = ImageBuffer[43] = 0; // Resolution
             ImageBuffer[46] = ImageBuffer[47] = ImageBuffer[48] = ImageBuffer[49] = 0; // Colors in palette
             ImageBuffer[50] = ImageBuffer[51] = ImageBuffer[52] = ImageBuffer[53] = 0; // Important colors
         }
 
         /// <summary>
-        ///     Converts the 8bpp Bitmap data from the NES PPU to a 32bpp BMP image file
+        ///     Converts the 8bpp Bitmap data from the NES PPU to a 24bpp BMP image file
         /// </summary>
         /// <param name="inputBitmap"></param>
         /// <returns></returns>
@@ -44,7 +44,7 @@ namespace ADNES.Helpers
             From32bpp(ColorHelper.GetData(inputBitmap));
 
         /// <summary>
-        ///    Converts the 32bpp Bitmap data to a 32bpp BMP image file
+        ///    Converts the 32bpp Bitmap data to a 24bpp BMP image file
         /// </summary>
         /// <param name="inputBitmap"></param>
         /// <returns></returns>

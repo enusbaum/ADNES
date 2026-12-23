@@ -27,7 +27,7 @@ public delegate void ProcessFrameDelegate(byte[] outputFrame);
 ```
 
 Frames returned from ADNES are 8bpp bitmaps that are 256x240 pixels in size and mapped to the 2C02 NTSC Color Palette. There are helper methods in ADNES `ADNES.Helpers` to assist you in converting the data from
-ADNES to 32bpp bitmap data (or 32bpp Bitmap files).
+ADNES to 32bpp bitmap data (or 24bpp Bitmap files).
 
 3. Create an instance of the Emulator
 

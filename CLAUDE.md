@@ -74,7 +74,7 @@ The constructor builds a 256-entry `InstructionMetadata` table indexed by opcode
 
 A dot-based renderer: each `Tick()` advances one dot, derives scanline and cycle state flags, renders a pixel and fetches tile data. `_registerPPUADDR` and `_registerPPUSCROLL` are the `v` and `t` registers of the NESdev scrolling documentation, `_X` is fine X, and `_writeOrderToggle` is `w`.
 
-Frame pixels are palette indices (`$00-$3F`), not colors. `Helpers/ColorHelper` converts them to 32bpp BGRA and `Helpers/BitmapHelper` to a BMP file (24bpp, despite its comments).
+Frame pixels are palette indices (`$00-$3F`), not colors. `Helpers/ColorHelper` converts them to 32bpp BGRA and `Helpers/BitmapHelper` to a 24bpp BMP file.
 
 ### Cartridge and mappers (`Cartridge/`)
 

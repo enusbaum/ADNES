@@ -114,8 +114,9 @@ namespace ADNES
             if (IsRunning)
                 throw new Exception("Cannot Load ROM while Emulator is Running");
 
+            //This throws if the ROM is invalid, in which case we keep the previous one
+            _cartridge = new NESCartridge(romData);
             _romData = romData;
-            _cartridge = new NESCartridge(_romData);
         }
 
         /// <summary>

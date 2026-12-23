@@ -169,6 +169,32 @@ namespace ADNES.Tests
         }
 
         /// <summary>
+        ///     Copies a page of CPU memory, starting at OAMADDR
+        /// </summary>
+        [TestMethod]
+        [DataRow(0)]
+        [DataRow(4)]
+        public void OAMDMA_CopiesPageToOAM(int oamAddress)
+        {
+            //LDA #oamAddress; STA $2003; LDA #$C1; STA $4014
+            var rom = TestRom.BuildProgram(0xA9, (byte)oamAddress, 0x8D, 0x03, 0x20, 0xA9, 0xC1, 0x8D, 0x14, 0x40);
+            for (var i = 0; i < 256; i++)
+                rom[16 + 0x100 + i] = (byte)i;
+            var mapper = new NESCartridge(rom).MemoryMapper;
+            var machine = new Machine(mapper, new NESController());
+
+            for (var i = 0; i < 4; i++)
+                machine.Step();
+
+            for (var i = 0; i < 256; i++)
+            {
+                mapper.WriteByte(0x2003, (byte)(oamAddress + i));
+                var expected = i % 4 == 2 ? i & 0xE3 : i;
+                Assert.AreEqual((byte)expected, mapper.ReadByte(0x2004), $"Byte {i}");
+            }
+        }
+
+        /// <summary>
         ///     Passes everything on to another mapper, and reports each time a PPU register is accessed
         /// </summary>
         private class PPUAccessProbe(IMapper mapper, Action onAccess) : IMapper
