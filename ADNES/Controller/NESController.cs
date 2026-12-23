@@ -11,9 +11,17 @@ namespace ADNES.Controller
     /// </summary>
     public class NESController : IController
     {
+        /// <summary>
+        ///     Buttons that are pressed right now
+        /// </summary>
         private byte _buttonStates;
-        private byte _buttonStatusShift;
-        private bool _isPolling;
+
+        /// <summary>
+        ///     Buttons that are left to be read, starting at bit 0
+        /// </summary>
+        private byte _shiftRegister;
+
+        private bool _isLatching;
 
         /// <summary>
         ///     Sets the flag for the given button as pressed
@@ -35,36 +43,35 @@ namespace ADNES.Controller
         }
 
         /// <summary>
-        ///     The CPU signals the controller that it's going to be polling
-        ///     for button status, or that it is done polling
+        ///     The CPU turns the latch (bit 0) on and off before it reads the buttons
+        ///
+        ///     The controller copies the state of the buttons for as long as the latch is on, so what's read afterwards is how
+        ///     they were at the moment it was turned off
         /// </summary>
         /// <param name="input"></param>
         public void SignalController(byte input)
         {
-            if (input.IsBitSet(0))
-            {
-                _isPolling = false;
-                _buttonStatusShift = 0;
-            }
-            else
-            {
-                _isPolling = true;
-            }
+            var wasLatching = _isLatching;
+            _isLatching = input.IsBitSet(0);
+
+            if (wasLatching || _isLatching)
+                _shiftRegister = _buttonStates;
         }
 
         /// <summary>
-        ///     Poll the controller for the next button state in the sequence
+        ///     Reads the next button state in the sequence: A, B, Select, Start, Up, Down, Left and Right
         /// </summary>
-        /// <returns></returns>
+        /// <returns>1 if the button is pressed</returns>
         public byte ReadController()
         {
-            //Non-Standard NES remotes support values beyond 7 bits, for those
-            //we'll just return 1 for now.
-            if (_buttonStatusShift > 7)
-                return 1;
+            //The sequence can't start until the latch is turned off
+            if (_isLatching)
+                return (byte)(_buttonStates & 1);
 
-            var buttonState = (byte)(_buttonStates.IsBitSet(_buttonStatusShift) ? 1 : 0);
-            if (_isPolling) _buttonStatusShift++;
+            var buttonState = (byte)(_shiftRegister & 1);
+
+            //Any reads after the last button return 1
+            _shiftRegister = (byte)((_shiftRegister >> 1) | 0x80);
 
             return buttonState;
         }
