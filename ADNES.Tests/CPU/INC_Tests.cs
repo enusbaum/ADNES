@@ -73,7 +73,7 @@ namespace ADNES.Tests.CPU
         [TestMethod]
         public void INC_Absolute_Zero()
         {
-            var mapper = new NROM([0xEE, 0x03, 0xC0, 0xFF], null);
+            var mapper = new RAMCartridge([0xEE, 0x03, 0xC0, 0xFF]);
             var cpu = new Core(mapper);
 
             cpu.Tick();
@@ -93,7 +93,7 @@ namespace ADNES.Tests.CPU
         [TestMethod]
         public void INC_AbsoluteX_Zero()
         {
-            var mapper = new NROM([0xFE, 0x03, 0xC0, 0x00, 0xFF], null);
+            var mapper = new RAMCartridge([0xFE, 0x03, 0xC0, 0x00, 0xFF]);
             var cpu = new Core(mapper) { X = 1 };
 
             cpu.Tick();

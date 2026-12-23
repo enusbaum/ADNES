@@ -23,7 +23,7 @@ namespace ADNES.Tests.Cartridge.Mappers
                 chrRom[bank * 0x2000 + 0x1FFF] = (byte)bank;
             }
 
-            return new CNROM(new byte[0x8000], 2, chrRom, NametableMirroring.Vertical);
+            return new CNROM(new byte[0x8000], chrRom, false, NametableMirroring.Vertical);
         }
 
         [TestMethod]

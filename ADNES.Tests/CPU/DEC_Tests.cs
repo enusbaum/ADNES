@@ -98,7 +98,7 @@ namespace ADNES.Tests.CPU
         [TestMethod]
         public void DEC_Absolute()
         {
-            var mapper = new NROM([0xCE, 0x03, 0xC0, 0x02], null);
+            var mapper = new RAMCartridge([0xCE, 0x03, 0xC0, 0x02]);
             var cpu = new Core(mapper) { X = 0x01 };
 
             cpu.Tick();
@@ -119,7 +119,7 @@ namespace ADNES.Tests.CPU
         [TestMethod]
         public void DEC_AbsoluteX()
         {
-            var mapper = new NROM([0xDE, 0x02, 0xC0, 0x02], null);
+            var mapper = new RAMCartridge([0xDE, 0x02, 0xC0, 0x02]);
             var cpu = new Core(mapper) { X = 0x01 };
 
             cpu.Tick();

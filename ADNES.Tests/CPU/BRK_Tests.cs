@@ -10,7 +10,7 @@ namespace ADNES.Tests.CPU
         [TestMethod]
         public void BRK()
         {
-            var mapper = new NROM([0x00], null);
+            var mapper = new RAMCartridge([0x00]);
             var cpu = new Core(mapper);
             cpu.CPUMemory.WriteByte(0xFFFE, 0xFE);
             cpu.CPUMemory.WriteByte(0xFFFF, 0xC0);
@@ -55,7 +55,7 @@ namespace ADNES.Tests.CPU
             var program = new byte[0x11];
             program[0x02] = 0xE8;
             program[0x10] = 0x40;
-            var cpu = new Core(new NROM(program, null));
+            var cpu = new Core(new RAMCartridge(program));
             cpu.CPUMemory.WriteByte(0xFFFE, 0x10);
             cpu.CPUMemory.WriteByte(0xFFFF, 0xC0);
 

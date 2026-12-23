@@ -274,7 +274,7 @@ namespace ADNES.Tests.CPU
         [TestMethod]
         public void ROR_Absolute_Clear()
         {
-            var mapper = new NROM([0x6E, 0x03, 0xC0, 0x02], null);
+            var mapper = new RAMCartridge([0x6E, 0x03, 0xC0, 0x02]);
             var cpu = new Core(mapper);
 
             cpu.Tick();
@@ -300,7 +300,7 @@ namespace ADNES.Tests.CPU
         [TestMethod]
         public void ROR_Absolute_SetCarry()
         {
-            var mapper = new NROM([0x6E, 0x03, 0xC0, 0x03], null);
+            var mapper = new RAMCartridge([0x6E, 0x03, 0xC0, 0x03]);
             var cpu = new Core(mapper);
 
             cpu.Tick();
@@ -326,7 +326,7 @@ namespace ADNES.Tests.CPU
         [TestMethod]
         public void ROR_Absolute_SetNegative_ApplyCarry()
         {
-            var mapper = new NROM([0x6E, 0x03, 0xC0, 0x00], null);
+            var mapper = new RAMCartridge([0x6E, 0x03, 0xC0, 0x00]);
             var cpu = new Core(mapper);
             cpu.Status.Carry = true;
 
@@ -353,7 +353,7 @@ namespace ADNES.Tests.CPU
         [TestMethod]
         public void ROR_AbsoluteX_Clear()
         {
-            var mapper = new NROM([0x7E, 0x02, 0xC0, 0x02], null);
+            var mapper = new RAMCartridge([0x7E, 0x02, 0xC0, 0x02]);
             var cpu = new Core(mapper) { X = 1 };
 
             cpu.Tick();
@@ -379,7 +379,7 @@ namespace ADNES.Tests.CPU
         [TestMethod]
         public void ROR_AbsoluteX_SetCarry()
         {
-            var mapper = new NROM([0x7E, 0x02, 0xC0, 0x03], null);
+            var mapper = new RAMCartridge([0x7E, 0x02, 0xC0, 0x03]);
             var cpu = new Core(mapper) { X = 1 };
 
             cpu.Tick();
@@ -405,7 +405,7 @@ namespace ADNES.Tests.CPU
         [TestMethod]
         public void ROR_AbsoluteX_SetNegative_ApplyCarry()
         {
-            var mapper = new NROM([0x7E, 0x02, 0xC0, 0x00], null);
+            var mapper = new RAMCartridge([0x7E, 0x02, 0xC0, 0x00]);
             var cpu = new Core(mapper) { X = 1 };
             cpu.Status.Carry = true;
 

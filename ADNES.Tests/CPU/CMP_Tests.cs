@@ -152,7 +152,7 @@ namespace ADNES.Tests.CPU
         [TestMethod]
         public void CMP_AbsoluteX_PageBoundary_Carry_Zero()
         {
-            var mapper = new NROM([0xDD, 0xFF, 0xC0], null);
+            var mapper = new RAMCartridge([0xDD, 0xFF, 0xC0]);
             var cpu = new Core(mapper) { A = 0x7E, X = 1 };
             cpu.CPUMemory.WriteByte(0xC100, 0x7E);
 
@@ -193,7 +193,7 @@ namespace ADNES.Tests.CPU
         [TestMethod]
         public void CMP_AbsoluteY_PageBoundary_Carry_Zero()
         {
-            var mapper = new NROM([0xD9, 0xFF, 0xC0], null);
+            var mapper = new RAMCartridge([0xD9, 0xFF, 0xC0]);
             var cpu = new Core(mapper) { A = 0x7E, Y = 1 };
             cpu.CPUMemory.WriteByte(0xC100, 0x7E);
 

@@ -25,20 +25,21 @@ namespace ADNES.Cartridge.Mappers
         private readonly byte[] _chrRom;
 
         /// <summary>
+        ///     Cartridges without CHR ROM have CHR RAM instead, which can be written to
+        /// </summary>
+        private readonly bool _useChrRam;
+
+        /// <summary>
         ///     Offset of our Switched Bank in CHR ROM
         /// </summary>
         private int _chrRomOffset;
 
-        /// <summary>
-        ///     PRG ROM Mirroring Enabled
-        /// </summary>
-        private readonly bool _prgRomMirroring;
-
         public NametableMirroring NametableMirroring { get; set; }
 
-        public CNROM(byte[] prgRom, int prgRomBanks, byte[] chrRom, NametableMirroring nametableMirroring)
+        public CNROM(byte[] prgRom, byte[] chrRom, bool useChrRam, NametableMirroring nametableMirroring)
         {
             _chrRom = chrRom;
+            _useChrRam = useChrRam;
             NametableMirroring = nametableMirroring;
 
             //Copy over all of PRG ROM (16KB or 32KB)
@@ -88,10 +89,12 @@ namespace ADNES.Cartridge.Mappers
         /// <param name="data"></param>
         public void WriteByte(int offset, byte data)
         {
-            //CHR ROM+RAM Writes
+            //CHR ROM ignores writes, CHR RAM doesn't
             if (offset < 0x2000)
             {
-                _chrRom[_chrRomOffset + offset] = data;
+                if (_useChrRam)
+                    _chrRom[_chrRomOffset + offset] = data;
+
                 return;
             }
 

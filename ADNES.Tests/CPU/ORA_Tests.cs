@@ -151,7 +151,7 @@ namespace ADNES.Tests.CPU
         [TestMethod]
         public void ORA_AbsoluteX_PageBoundary_Negative()
         {
-            var mapper = new NROM([0x1D, 0x01, 0xC0], null);
+            var mapper = new RAMCartridge([0x1D, 0x01, 0xC0]);
             var cpu = new Core(mapper) { A = 0xAA, X = 0xFF };
             cpu.CPUMemory.WriteByte(0xC100, 0x55);
 
@@ -192,7 +192,7 @@ namespace ADNES.Tests.CPU
         [TestMethod]
         public void ORA_AbsoluteY_PageBoundary_Negative()
         {
-            var mapper = new NROM([0x19, 0x01, 0xC0], null);
+            var mapper = new RAMCartridge([0x19, 0x01, 0xC0]);
             var cpu = new Core(mapper) { A = 0xAA, Y = 0xFF };
             cpu.CPUMemory.WriteByte(0xC100, 0x55);
 

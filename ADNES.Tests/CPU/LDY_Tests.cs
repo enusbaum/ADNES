@@ -131,7 +131,7 @@ namespace ADNES.Tests.CPU
         [TestMethod]
         public void LDY_AbsoluteX_PageBoundary_Clear()
         {
-            var mapper = new NROM([0xBC, 0xFF, 0xC0], null);
+            var mapper = new RAMCartridge([0xBC, 0xFF, 0xC0]);
             var cpu = new Core(mapper) { X = 1 };
             cpu.CPUMemory.WriteByte(0xC100, 0x01);
 

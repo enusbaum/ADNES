@@ -312,7 +312,7 @@ namespace ADNES.Tests.CPU
         [TestMethod]
         public void ROL_Absolute_Clear()
         {
-            var mapper = new NROM([0x2E, 0x03, 0xC0, 0x3F], null);
+            var mapper = new RAMCartridge([0x2E, 0x03, 0xC0, 0x3F]);
             var cpu = new Core(mapper);
 
             cpu.Tick();
@@ -337,7 +337,7 @@ namespace ADNES.Tests.CPU
         [TestMethod]
         public void ROL_Absolute_SetCarry()
         {
-            var mapper = new NROM([0x2E, 0x03, 0xC0, 0xBF], null);
+            var mapper = new RAMCartridge([0x2E, 0x03, 0xC0, 0xBF]);
             var cpu = new Core(mapper);
 
             cpu.Tick();
@@ -362,7 +362,7 @@ namespace ADNES.Tests.CPU
         [TestMethod]
         public void ROL_Absolute_SetNegative()
         {
-            var mapper = new NROM([0x2E, 0x03, 0xC0, 0x7F], null);
+            var mapper = new RAMCartridge([0x2E, 0x03, 0xC0, 0x7F]);
             var cpu = new Core(mapper);
 
             cpu.Tick();
@@ -413,7 +413,7 @@ namespace ADNES.Tests.CPU
         [TestMethod]
         public void ROL_AbsoluteX_Clear()
         {
-            var mapper = new NROM([0x3E, 0x02, 0xC0, 0x3F], null);
+            var mapper = new RAMCartridge([0x3E, 0x02, 0xC0, 0x3F]);
             var cpu = new Core(mapper) { X = 1 };
 
             cpu.Tick();
@@ -438,7 +438,7 @@ namespace ADNES.Tests.CPU
         [TestMethod]
         public void ROL_AbsoluteX_SetCarry()
         {
-            var mapper = new NROM([0x3E, 0x02, 0xC0, 0xBF], null);
+            var mapper = new RAMCartridge([0x3E, 0x02, 0xC0, 0xBF]);
             var cpu = new Core(mapper) { X = 1 };
 
             cpu.Tick();
@@ -463,7 +463,7 @@ namespace ADNES.Tests.CPU
         [TestMethod]
         public void ROL_AbsoluteX_SetNegative()
         {
-            var mapper = new NROM([0x3E, 0x02, 0xC0, 0x7F], null);
+            var mapper = new RAMCartridge([0x3E, 0x02, 0xC0, 0x7F]);
             var cpu = new Core(mapper) { X = 1 };
 
             cpu.Tick();

@@ -25,6 +25,11 @@ namespace ADNES.Cartridge.Mappers
         private readonly byte[] _chrRom;
 
         /// <summary>
+        ///     Cartridges without CHR ROM have CHR RAM instead, which can be written to
+        /// </summary>
+        private readonly bool _useChrRam;
+
+        /// <summary>
         ///     Switchable Bank 0
         /// </summary>
         private int _prgBank0Offset = 0;
@@ -36,10 +41,11 @@ namespace ADNES.Cartridge.Mappers
 
         public NametableMirroring NametableMirroring { get; set; }
 
-        public UxROM(byte[] prgRom, int prgRomBanks, byte[] chrRom, NametableMirroring nametableMirroring)
+        public UxROM(byte[] prgRom, int prgRomBanks, byte[] chrRom, bool useChrRam, NametableMirroring nametableMirroring)
         {
             _prgRom = prgRom;
             _chrRom = chrRom;
+            _useChrRam = useChrRam;
             NametableMirroring = nametableMirroring;
             _prgBank1Offset = (prgRomBanks - 1) * 0x4000;
         }
@@ -81,10 +87,12 @@ namespace ADNES.Cartridge.Mappers
         /// <param name="data"></param>
         public void WriteByte(int offset, byte data)
         {
-            //CHR ROM+RAM Writes
+            //CHR ROM ignores writes, CHR RAM doesn't
             if (offset < 0x2000)
             {
-                _chrRom[offset] = data;
+                if (_useChrRam)
+                    _chrRom[offset] = data;
+
                 return;
             }
 

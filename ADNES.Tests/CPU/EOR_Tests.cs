@@ -133,7 +133,7 @@ namespace ADNES.Tests.CPU
         [TestMethod]
         public void EOR_AbsoluteX_PageBoundary_Zero()
         {
-            var mapper = new NROM([0x5D, 0x01, 0xC0], null);
+            var mapper = new RAMCartridge([0x5D, 0x01, 0xC0]);
             var cpu = new Core(mapper) { A = 0xFF, X = 0xFF };
             cpu.CPUMemory.WriteByte(0xC100, 0xFF);
 
@@ -174,7 +174,7 @@ namespace ADNES.Tests.CPU
         [TestMethod]
         public void EOR_AbsoluteY_PageBoundary_Zero()
         {
-            var mapper = new NROM([0x59, 0x01, 0xC0], null);
+            var mapper = new RAMCartridge([0x59, 0x01, 0xC0]);
             var cpu = new Core(mapper) { A = 0xFF, Y = 0xFF };
             cpu.CPUMemory.WriteByte(0xC100, 0xFF);
 

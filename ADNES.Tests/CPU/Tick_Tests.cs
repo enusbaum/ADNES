@@ -54,7 +54,7 @@ namespace ADNES.Tests.CPU
         public void Tick_BranchTaken_PageCrossingIsRelativeToNextInstruction(int address, byte offset, int target, int expected)
         {
             //BCC
-            var cpu = new Core(new NROM(new byte[1], null)) { PC = address };
+            var cpu = new Core(new RAMCartridge(new byte[1])) { PC = address };
             cpu.CPUMemory.WriteByte(address, 0x90);
             cpu.CPUMemory.WriteByte(address + 1, offset);
 
@@ -78,7 +78,7 @@ namespace ADNES.Tests.CPU
         public void Tick_NMI_Adds7Cycles()
         {
             //NOP
-            var cpu = new Core(new NROM([0xEA], null)) { NMI = true };
+            var cpu = new Core(new RAMCartridge([0xEA])) { NMI = true };
             cpu.CPUMemory.WriteByte(0xFFFB, 0xC0);
 
             Assert.AreEqual(9, cpu.Tick());

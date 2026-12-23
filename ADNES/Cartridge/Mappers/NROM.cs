@@ -14,17 +14,23 @@ namespace ADNES.Cartridge.Mappers
         private readonly byte[] _prgRom = new byte[0x8000];
         private readonly byte[] _chrRom = new byte[0x2000];
 
+        /// <summary>
+        ///     Cartridges without CHR ROM have CHR RAM instead, which can be written to
+        /// </summary>
+        private readonly bool _useChrRam;
+
         public NametableMirroring NametableMirroring { get; set; }
 
         /// <summary>
         ///     Constructor
         /// </summary>
         /// <param name="prgRom"></param>
-        /// <param name="chrRom"></param>
+        /// <param name="chrRom">CHR ROM, or null to use CHR RAM</param>
         /// <param name="mirroring"></param>
         public NROM(byte[] prgRom, byte[] chrRom, NametableMirroring mirroring = NametableMirroring.Horizontal)
         {
             NametableMirroring = mirroring;
+            _useChrRam = chrRom == null;
 
             //Assign first 16k of ROM
             Array.Copy(prgRom, 0, _prgRom, 0, prgRom.Length);
@@ -75,10 +81,12 @@ namespace ADNES.Cartridge.Mappers
         /// <param name="data"></param>
         public void WriteByte(int offset, byte data)
         {
-            //CHR ROM
+            //CHR ROM ignores writes, CHR RAM doesn't
             if (offset < 0x2000)
             {
-                _chrRom[offset] = data;
+                if (_useChrRam)
+                    _chrRom[offset] = data;
+
                 return;
             }
 
@@ -90,15 +98,9 @@ namespace ADNES.Cartridge.Mappers
                 return;
             }
 
-            //Nothing is connected below PRG ROM
-            if (offset < 0x8000)
-                return;
-
+            //Nothing is connected below PRG ROM, which itself ignores writes
             if (offset <= 0xFFFF)
-            {
-                _prgRom[offset - 0x8000] = data;
                 return;
-            }
 
             throw new ArgumentOutOfRangeException(nameof(offset), offset, "Maximum value of offset is 0xFFFF");
         }

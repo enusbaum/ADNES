@@ -109,7 +109,7 @@ cpu.Tick();                                   // one instruction; Tick(n) runs n
 Assert.AreEqual(2u, cpu.Cycles);              // then registers and flags
 ```
 
-`NROM` mirrors a program of up to 16KB at `$8000` and `$C000`, and `Reset()` falls back to `PC = $C000` when the reset vector is 0. NROM also allows writes to PRG ROM, which tests use to set vectors such as `$FFFE`; keep both behaviors.
+`NROM` mirrors a program of up to 16KB at `$8000` and `$C000`, and `Reset()` falls back to `PC = $C000` when the reset vector is 0. ROM ignores writes, so a test that has to write to `$8000-$FFFF`, for example to set a vector such as `$FFFE`, uses `RAMCartridge` instead of `NROM`.
 
 Stores, transfers, SBC, PLP, SEC/SED/SEI and the undocumented opcodes missing from `UndocumentedOpcodes_Tests` have no unit tests beyond their cycle counts (`OpcodeCycles_Tests`). Every bug fix gets tests that failed before the fix. No ROMs are in the repo. The CPU matches the `nestest` trace exactly, including cycles; compare against it after changing the CPU. In unit tests, build iNES images in code with `TestRom`. To test timing or CPU/PPU interaction, step a `Machine` directly as `Machine_Tests` does.
 

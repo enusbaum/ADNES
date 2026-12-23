@@ -49,7 +49,7 @@ namespace ADNES.Tests.CPU
         [TestMethod]
         public void BNE_ZeroClear_PageBoundary()
         {
-            var mapper = new NROM([0x00], null);
+            var mapper = new RAMCartridge([0x00]);
             var cpu = new Core(mapper);
             cpu.CPUMemory.WriteByte(0xC0F0, 0xD0);
             cpu.CPUMemory.WriteByte(0xC0F1, 0x79);

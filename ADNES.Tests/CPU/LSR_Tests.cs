@@ -162,7 +162,7 @@ namespace ADNES.Tests.CPU
         [TestMethod]
         public void LSR_Absolute_Clear()
         {
-            var mapper = new NROM([0x4E, 0x03, 0xC0, 0x80], null);
+            var mapper = new RAMCartridge([0x4E, 0x03, 0xC0, 0x80]);
             var cpu = new Core(mapper);
 
             cpu.Tick();
@@ -183,7 +183,7 @@ namespace ADNES.Tests.CPU
         [TestMethod]
         public void LSR_AbsoluteX_Clear()
         {
-            var mapper = new NROM([0x5E, 0x02, 0xC0, 0x80], null);
+            var mapper = new RAMCartridge([0x5E, 0x02, 0xC0, 0x80]);
             var cpu = new Core(mapper) { X = 1 };
 
             cpu.Tick();

@@ -23,7 +23,7 @@ namespace ADNES.Tests.Cartridge.Mappers
                 prgRom[bank * 0x4000 + 0x3FFF] = (byte)bank;
             }
 
-            return new UxROM(prgRom, prgBanks, new byte[0x2000], NametableMirroring.Vertical);
+            return new UxROM(prgRom, prgBanks, new byte[0x2000], true, NametableMirroring.Vertical);
         }
 
         [TestMethod]

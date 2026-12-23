@@ -133,8 +133,9 @@ namespace ADNES.Cartridge.Mappers
             // CHR Bank 1 == $1000-$1FFF
             if (offset <= 0x1FFF)
             {
+                //CHR ROM ignores writes, CHR RAM doesn't
                 if (!_useChrRam)
-                    throw new AccessViolationException($"Invalid write to CHR ROM (CHR RAM not enabled). Offset: {offset:X4}");
+                    return;
 
                 var chrOffset = offset / 0x1000 == 0 ? _chrBank0Offset : _chrBank1Offset;
                 chrOffset += offset % 0x1000;

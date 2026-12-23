@@ -98,10 +98,10 @@ namespace ADNES.Cartridge
             var mapperNumber = Flags7 & 0xF0 | (Flags6 >> 4 & 0xF);
             MemoryMapper = mapperNumber switch
             {
-                0 => new NROM(_prgRom, _chrRom, _nametableMirroring),
+                0 => new NROM(_prgRom, UsesCHRRAM ? null : _chrRom, _nametableMirroring),
                 1 => new MMC1(_prgRomBanks, _chrRom, _prgRom, UsesCHRRAM, true, _nametableMirroring),
-                2 => new UxROM(_prgRom, _prgRomBanks, _chrRom, _nametableMirroring),
-                3 => new CNROM(_prgRom, _prgRomBanks, _chrRom, _nametableMirroring),
+                2 => new UxROM(_prgRom, _prgRomBanks, _chrRom, UsesCHRRAM, _nametableMirroring),
+                3 => new CNROM(_prgRom, _chrRom, UsesCHRRAM, _nametableMirroring),
                 _ => throw new Exception($"Unsupported Mapper: {mapperNumber}")
             };
 
