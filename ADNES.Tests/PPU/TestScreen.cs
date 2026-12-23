@@ -34,6 +34,9 @@ namespace ADNES.Tests.PPU
         public const byte SpritesInLeftColumn = 0x04;
         public const byte Background = 0x08;
         public const byte Sprites = 0x10;
+        public const byte EmphasizeRed = 0x20;
+        public const byte EmphasizeGreen = 0x40;
+        public const byte EmphasizeBlue = 0x80;
         public const byte Everything = Background | BackgroundInLeftColumn | Sprites | SpritesInLeftColumn;
 
         //Sprite attribute bits
@@ -162,11 +165,11 @@ namespace ADNES.Tests.PPU
         /// <summary>
         ///     Returns the color of a pixel in the last rendered frame
         /// </summary>
-        public byte Pixel(int x, int y) => PPU.FrameBuffer[y * 256 + x];
+        public ushort Pixel(int x, int y) => PPU.FrameBuffer[y * 256 + x];
 
         /// <summary>
         ///     Returns a row of 8 pixels in the last rendered frame
         /// </summary>
-        public byte[] Pixels(int x, int y) => PPU.FrameBuffer[(y * 256 + x)..(y * 256 + x + 8)];
+        public ushort[] Pixels(int x, int y) => PPU.FrameBuffer[(y * 256 + x)..(y * 256 + x + 8)];
     }
 }

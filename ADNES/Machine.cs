@@ -69,9 +69,9 @@ namespace ADNES
         public long RenderedFrames { get; set; }
 
         /// <summary>
-        ///     Raw 8bpp Bitmap data of the frame being rendered by the PPU
+        ///     Pixels of the frame being rendered by the PPU
         /// </summary>
-        public byte[] FrameBuffer => _ppu.FrameBuffer;
+        public ushort[] FrameBuffer => _ppu.FrameBuffer;
 
         /// <summary>
         ///     News up the NES components in their power-on state

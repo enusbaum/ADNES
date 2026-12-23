@@ -15,5 +15,6 @@
         public const byte EmphasizeRed = 1 << 5;
         public const byte EmphasizeGreen = 1 << 6;
         public const byte EmphasizeBlue = 1 << 7;
+        public const byte Emphasis = EmphasizeRed | EmphasizeGreen | EmphasizeBlue;
     }
 }

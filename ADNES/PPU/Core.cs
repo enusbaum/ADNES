@@ -80,9 +80,9 @@ namespace ADNES.PPU
         public bool FrameReady;
 
         /// <summary>
-        ///     Frame buffer holding 240x256 rendered frame
+        ///     Frame buffer holding 240x256 rendered frame, where a pixel is a color with the emphasis bits above it
         /// </summary>
-        public readonly byte[] FrameBuffer = new byte[Emulator.Height * Emulator.Width];
+        public readonly ushort[] FrameBuffer = new ushort[Emulator.Height * Emulator.Width];
 
         //Internal Counters
         private int _currentCycle;
@@ -395,8 +395,7 @@ namespace ADNES.PPU
                 !_registerPPUMASK.IsFlagSet(PPUMaskFlags.ShowBackground))
             {
                 if (_scanLineState.IsFlagSet(ScanLineStateFlags.Visible) && _cycleState.IsFlagSet(CycleStateFlags.Visible))
-                    FrameBuffer[_currentScanline * 256 + (_currentCycle - 1)] =
-                        ReadPalette(Math.Max(0x3F00, _registerPPUADDR & VRAMAddressMask));
+                    DrawPixel(ReadPalette(Math.Max(0x3F00, _registerPPUADDR & VRAMAddressMask)));
 
                 return;
             }
@@ -690,8 +689,23 @@ namespace ADNES.PPU
                 ? LookupSpriteColor(spritePixel)
                 : LookupBackgroundColor(backgroundPixel);
 
-            //Write the pixel to the Frame Buffer
-            FrameBuffer[_currentScanline * 256 + (_currentCycle - 1)] = color;
+            DrawPixel(color);
+        }
+
+        /// <summary>
+        ///     Writes the pixel of the current cycle to the Frame Buffer
+        ///
+        ///     The color emphasis bits of PPUMASK don't change the color itself, but how the PPU sends it to the television. They
+        ///     go along with every pixel, because games can change them at any moment.
+        ///
+        ///     https://www.nesdev.org/wiki/Colour_emphasis
+        /// </summary>
+        /// <param name="color">6-bit color, which leaves bits 6-8 for the emphasis of red, green and blue</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private void DrawPixel(byte color)
+        {
+            var emphasis = (_registerPPUMASK & PPUMaskFlags.Emphasis) << 1;
+            FrameBuffer[_currentScanline * 256 + (_currentCycle - 1)] = (ushort)(emphasis | color);
         }
 
         /// <summary>

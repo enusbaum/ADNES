@@ -52,7 +52,7 @@ namespace ADNES.Tests.Helpers
         [TestMethod]
         public void GetData_Frame_ConvertsEveryPixelToBGRA()
         {
-            var frame = new byte[Emulator.Width * Emulator.Height];
+            var frame = new ushort[Emulator.Width * Emulator.Height];
             frame[0] = 0x16;
             frame[1] = 0x12;
             frame[^1] = 0x1A;
@@ -68,15 +68,54 @@ namespace ADNES.Tests.Helpers
         [TestMethod]
         public void LastColor_IsValid()
         {
-            CollectionAssert.AreEqual(new byte[] { 0, 0, 0, 255 }, ColorHelper.GetData(0x3F));
-            CollectionAssert.AreEqual(new byte[] { 0, 0, 0, 255 }, ColorHelper.GetData(new byte[] { 0x3F })[..4].ToArray());
+            CollectionAssert.AreEqual(new byte[] { 0, 0, 0, 255 }, ColorHelper.GetData(0x1FF));
+            CollectionAssert.AreEqual(new byte[] { 0, 0, 0, 255 }, ColorHelper.GetData(new ushort[] { 0x1FF })[..4].ToArray());
         }
 
         [TestMethod]
         public void InvalidColor_Throws()
         {
-            Assert.ThrowsException<OverflowException>(() => ColorHelper.GetData(0x40));
-            Assert.ThrowsException<OverflowException>(() => { ColorHelper.GetData(new byte[] { 0x3F, 0x40 }); });
+            Assert.ThrowsException<OverflowException>(() => ColorHelper.GetData(0x200));
+            Assert.ThrowsException<OverflowException>(() => { ColorHelper.GetData(new ushort[] { 0x1FF, 0x200 }); });
+        }
+
+        /// <summary>
+        ///     Every emphasis bit darkens the two components that it's not for, so a component is darkened by up to two of them
+        ///
+        ///     https://www.nesdev.org/wiki/Colour_emphasis
+        /// </summary>
+        [TestMethod]
+        [DataRow(0x030, 236, 238, 236, DisplayName = "None")]
+        [DataRow(0x070, 236, 200, 198, DisplayName = "Red")]
+        [DataRow(0x0B0, 198, 238, 198, DisplayName = "Green")]
+        [DataRow(0x130, 198, 200, 236, DisplayName = "Blue")]
+        [DataRow(0x0F0, 198, 200, 167, DisplayName = "Red and green")]
+        [DataRow(0x170, 198, 168, 198, DisplayName = "Red and blue")]
+        [DataRow(0x1B0, 167, 200, 198, DisplayName = "Green and blue")]
+        [DataRow(0x1F0, 167, 168, 167, DisplayName = "All")]
+        public void Emphasis_DarkensTheOtherComponents(int white, int red, int green, int blue)
+        {
+            Assert.AreEqual(Color.FromArgb(red, green, blue), ColorHelper.GetColor((ushort)white));
+            CollectionAssert.AreEqual(new byte[] { (byte)blue, (byte)green, (byte)red, 255 }, ColorHelper.GetData((ushort)white));
+            CollectionAssert.AreEqual(new byte[] { (byte)blue, (byte)green, (byte)red, 255 },
+                ColorHelper.GetData(new[] { (ushort)white })[..4].ToArray());
+        }
+
+        /// <summary>
+        ///     It applies to every color, and leaves the last two columns black
+        /// </summary>
+        [TestMethod]
+        public void Emphasis_OfAllComponents_DimsEveryColor()
+        {
+            for (var color = 0; color < 0x40; color++)
+            {
+                var normal = ColorHelper.GetColor((ushort)color);
+                var dimmed = ColorHelper.GetColor((ushort)(0x1C0 | color));
+
+                Assert.AreEqual(normal.R * 0.84 * 0.84, dimmed.R, 0.51, $"${color:X2}");
+                Assert.AreEqual(normal.G * 0.84 * 0.84, dimmed.G, 0.51, $"${color:X2}");
+                Assert.AreEqual(normal.B * 0.84 * 0.84, dimmed.B, 0.51, $"${color:X2}");
+            }
         }
     }
 }

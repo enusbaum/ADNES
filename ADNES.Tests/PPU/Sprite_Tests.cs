@@ -31,9 +31,9 @@ namespace ADNES.Tests.PPU
             screen.Render();
 
             Assert.AreEqual(Backdrop, screen.Pixel(100, 50));
-            CollectionAssert.AreEqual(new byte[] { 0x11, 0x12, 0x13, 0x11, 0x12, 0x13, 0x11, 0x12 }, screen.Pixels(100, 51));
-            CollectionAssert.AreEqual(new byte[] { 0x13, 0, 0, 0, 0, 0, 0, 0 }, screen.Pixels(100, 52));
-            CollectionAssert.AreEqual(new byte[] { 0x12, 0, 0, 0, 0, 0, 0, 0x13 }, screen.Pixels(100, 58));
+            CollectionAssert.AreEqual(new ushort[] { 0x11, 0x12, 0x13, 0x11, 0x12, 0x13, 0x11, 0x12 }, screen.Pixels(100, 51));
+            CollectionAssert.AreEqual(new ushort[] { 0x13, 0, 0, 0, 0, 0, 0, 0 }, screen.Pixels(100, 52));
+            CollectionAssert.AreEqual(new ushort[] { 0x12, 0, 0, 0, 0, 0, 0, 0x13 }, screen.Pixels(100, 58));
             Assert.AreEqual(Backdrop, screen.Pixel(100, 59));
         }
 
@@ -188,7 +188,7 @@ namespace ADNES.Tests.PPU
             screen.Render();
 
             //Transparent pixels of the first one show the second one
-            CollectionAssert.AreEqual(new byte[] { 0x11, 0x11, 0x11, 0x11, 0x12, 0x12, 0x12, 0x12 }, screen.Pixels(100, 51));
+            CollectionAssert.AreEqual(new ushort[] { 0x11, 0x11, 0x11, 0x11, 0x12, 0x12, 0x12, 0x12 }, screen.Pixels(100, 51));
         }
 
         /// <summary>

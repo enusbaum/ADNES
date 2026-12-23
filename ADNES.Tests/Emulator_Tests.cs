@@ -18,7 +18,7 @@ namespace ADNES.Tests
     {
         private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
 
-        private readonly byte[] _lastFrame = new byte[Emulator.Width * Emulator.Height];
+        private readonly ushort[] _lastFrame = new ushort[Emulator.Width * Emulator.Height];
 
         [TestMethod]
         public void Frame_ShowsWhatTheROMDraws()

@@ -27,10 +27,11 @@ namespace ADNES
         ///    Delegate used to process a frame of data from the PPU
         /// </summary>
         /// <param name="outputFrame">
-        ///     256x240 pixels, each of which is one of the 64 colors of the NES. ColorHelper and BitmapHelper convert these. The
-        ///     array is used again for the next frame, so make a copy to keep it.
+        ///     256x240 pixels, which ColorHelper and BitmapHelper convert. Bits 0-5 of each are one of the 64 colors of the NES,
+        ///     and bits 6, 7 and 8 tint it red, green and blue. The array is used again for the next frame, so make a copy to
+        ///     keep it.
         /// </param>
-        public delegate void ProcessFrameDelegate(byte[] outputFrame);
+        public delegate void ProcessFrameDelegate(ushort[] outputFrame);
 
         /// <summary>
         ///    Delegate used to process the sound of a frame, which is called right after the one for the frame itself

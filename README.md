@@ -33,7 +33,6 @@ What's still missing:
 
 - Saved games: battery-backed memory works while a game is running, but isn't kept afterwards
 - The Zapper and other accessories
-- Color emphasis, which some games use to tint the screen
 - PAL consoles, as games run at the speed of the NTSC version
 
 # Getting Started
@@ -59,7 +58,7 @@ var emulator = new Emulator(rom, frame =>
     if (++frames != 300)
         return;
 
-    File.WriteAllBytes("screenshot.bmp", BitmapHelper.From8bpp(frame));
+    File.WriteAllBytes("screenshot.bmp", BitmapHelper.FromFrame(frame));
     fiveSeconds.SetResult();
 });
 
@@ -81,14 +80,14 @@ The last two are optional. Leave out the audio delegate to run without sound.
 ## Video
 
 ```csharp
-void ProcessFrame(byte[] frame)
+void ProcessFrame(ushort[] frame)
 ```
 
-This is called for every frame, which is 256x240 pixels (`Emulator.Width` and `Emulator.Height`). Each byte is one pixel, and its value is one of the 64 colors that the NES has. `ADNES.Helpers` converts frames to something that you can show:
+This is called for every frame, which is 256x240 pixels (`Emulator.Width` and `Emulator.Height`). The lower 6 bits of a pixel are one of the 64 colors that the NES has. The next 3 are its color emphasis, which some games use to tint the screen red, green or blue, or to dim it. `ADNES.Helpers` converts frames to something that you can show:
 
 - `ColorHelper.GetData(frame)` returns 32-bit pixels (BGRA), which is what most graphics libraries take
-- `BitmapHelper.From8bpp(frame)` returns a complete 24-bit BMP file
-- `ColorHelper.ColorPalette` has the colors themselves, to do the conversion on your own
+- `BitmapHelper.FromFrame(frame)` returns a complete 24-bit BMP file
+- `ColorHelper.ColorPalette` has the color of every value that a pixel can have, to do the conversion on your own
 
 ## Sound
 

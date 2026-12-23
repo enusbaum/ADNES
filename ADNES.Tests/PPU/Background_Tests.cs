@@ -21,10 +21,10 @@ namespace ADNES.Tests.PPU
 
             screen.Render();
 
-            CollectionAssert.AreEqual(new byte[] { 0, 1, 2, 3, 0, 1, 2, 3 }, screen.Pixels(16, 24));
-            CollectionAssert.AreEqual(new byte[] { 3, 3, 3, 3, 3, 3, 3, 3 }, screen.Pixels(16, 25));
-            CollectionAssert.AreEqual(new byte[] { 0, 0, 0, 0, 0, 0, 0, 0 }, screen.Pixels(16, 26));
-            CollectionAssert.AreEqual(new byte[] { 1, 0, 0, 0, 0, 0, 0, 2 }, screen.Pixels(16, 27));
+            CollectionAssert.AreEqual(new ushort[] { 0, 1, 2, 3, 0, 1, 2, 3 }, screen.Pixels(16, 24));
+            CollectionAssert.AreEqual(new ushort[] { 3, 3, 3, 3, 3, 3, 3, 3 }, screen.Pixels(16, 25));
+            CollectionAssert.AreEqual(new ushort[] { 0, 0, 0, 0, 0, 0, 0, 0 }, screen.Pixels(16, 26));
+            CollectionAssert.AreEqual(new ushort[] { 1, 0, 0, 0, 0, 0, 0, 2 }, screen.Pixels(16, 27));
         }
 
         [TestMethod]

@@ -62,7 +62,7 @@ namespace ADNES.Demo
         ];
 
         /// <summary>
-        ///     The colors of the NES, in the format that a canvas uses
+        ///     The colors of the NES with and without emphasis, in the format that a canvas uses
         /// </summary>
         private static readonly uint[] Palette =
             [.. ColorHelper.ColorPalette.Select(color => 0xFF000000 | (uint)color.B << 16 | (uint)color.G << 8 | color.R)];
@@ -158,7 +158,7 @@ namespace ADNES.Demo
         /// <summary>
         ///     Receives every frame from the Emulator
         /// </summary>
-        private void DrawFrame(byte[] frame)
+        private void DrawFrame(ushort[] frame)
         {
             for (var i = 0; i < _pixels.Length; i++)
                 _pixels[i] = Palette[frame[i]];

@@ -15,9 +15,9 @@ namespace ADNES.Tests.Helpers
         private const int ImageSize = 256 * 240 * 3;
 
         [TestMethod]
-        public void From8bpp_WritesHeader()
+        public void FromFrame_WritesHeader()
         {
-            var file = BitmapHelper.From8bpp(new byte[256 * 240]).ToArray();
+            var file = BitmapHelper.FromFrame(new ushort[256 * 240]).ToArray();
 
             Assert.AreEqual(HeaderSize + ImageSize, file.Length);
             Assert.AreEqual((byte)'B', file[0]);
@@ -41,13 +41,13 @@ namespace ADNES.Tests.Helpers
         [DataRow(255, 0, 239 * 256 + 255, DisplayName = "Top right")]
         [DataRow(0, 239, 0, DisplayName = "Bottom left")]
         [DataRow(10, 100, 139 * 256 + 10)]
-        public void From8bpp_WritesRowsFromBottomToTop(int x, int y, int expectedPixel)
+        public void FromFrame_WritesRowsFromBottomToTop(int x, int y, int expectedPixel)
         {
-            var frame = new byte[256 * 240];
-            Array.Fill(frame, (byte)0x0F);
+            var frame = new ushort[256 * 240];
+            Array.Fill(frame, (ushort)0x0F);
             frame[y * 256 + x] = 0x16;
 
-            var image = BitmapHelper.From8bpp(frame)[HeaderSize..].ToArray();
+            var image = BitmapHelper.FromFrame(frame)[HeaderSize..].ToArray();
 
             CollectionAssert.AreEqual(new byte[] { 32, 34, 152 }, image[(expectedPixel * 3)..(expectedPixel * 3 + 3)]);
             Assert.AreEqual(32 + 34 + 152, Sum(image));

@@ -3,7 +3,7 @@
 namespace ADNES.Helpers
 {
     /// <summary>
-    ///     Converts the 8bpp value from the NES 2C02 PPU to a 24bpp BMP image
+    ///     Converts a frame from the NES 2C02 PPU to a 24bpp BMP image
     ///
     ///     This class is NOT THREAD SAFE (since the NES itself isn't multithreaded), and aims to be as fast as possible while
     ///     reducing allocations and garbage collection.
@@ -36,12 +36,19 @@ namespace ADNES.Helpers
         }
 
         /// <summary>
-        ///     Converts the 8bpp Bitmap data from the NES PPU to a 24bpp BMP image file
+        ///     Converts a frame from the NES Emulator to a 24bpp BMP image file
         /// </summary>
-        /// <param name="inputBitmap"></param>
+        /// <param name="frame"></param>
         /// <returns></returns>
-        public static Span<byte> From8bpp(ReadOnlySpan<byte> inputBitmap) =>
-            From32bpp(ColorHelper.GetData(inputBitmap));
+        public static Span<byte> FromFrame(ReadOnlySpan<ushort> frame) => From32bpp(ColorHelper.GetData(frame));
+
+        /// <summary>
+        ///     The previous name of FromFrame, from before pixels had more than 8 bits
+        /// </summary>
+        /// <param name="frame"></param>
+        /// <returns></returns>
+        [Obsolete("Use FromFrame instead")]
+        public static Span<byte> From8bpp(ReadOnlySpan<ushort> frame) => FromFrame(frame);
 
         /// <summary>
         ///    Converts the 32bpp Bitmap data to a 24bpp BMP image file

@@ -141,8 +141,8 @@ namespace ADNES.Tests.PPU
             _screen.Write(TestScreen.PPUMASK, TestScreen.Everything);
             Tick(341);
 
-            CollectionAssert.AreEqual(new byte[] { 0x11, 0x11, 0x11 }, SpritePixels(12), "Scanline before");
-            CollectionAssert.AreEqual(new byte[] { 0x11, 0x00, 0x00 }, SpritePixels(13), "Scanline after");
+            CollectionAssert.AreEqual(new ushort[] { 0x11, 0x11, 0x11 }, SpritePixels(12), "Scanline before");
+            CollectionAssert.AreEqual(new ushort[] { 0x11, 0x00, 0x00 }, SpritePixels(13), "Scanline after");
         }
 
         /// <summary>
@@ -163,7 +163,7 @@ namespace ADNES.Tests.PPU
             Assert.AreEqual(0x00, _screen.Pixel(50, 0), "First scanline");
         }
 
-        private byte[] SpritePixels(int y) => [_screen.Pixel(50, y), _screen.Pixel(100, y), _screen.Pixel(150, y)];
+        private ushort[] SpritePixels(int y) => [_screen.Pixel(50, y), _screen.Pixel(100, y), _screen.Pixel(150, y)];
 
         private void Tick(int cycles)
         {

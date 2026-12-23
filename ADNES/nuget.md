@@ -27,7 +27,7 @@ var emulator = new Emulator(rom, frame =>
     if (++frames != 300)
         return;
 
-    File.WriteAllBytes("screenshot.bmp", BitmapHelper.From8bpp(frame));
+    File.WriteAllBytes("screenshot.bmp", BitmapHelper.FromFrame(frame));
     fiveSeconds.SetResult();
 });
 
@@ -53,7 +53,7 @@ emulator.Start();
 emulator.Controller1.ButtonPress(Buttons.Start);
 emulator.Controller1.ButtonRelease(Buttons.Start);
 
-void ProcessFrame(byte[] frame)
+void ProcessFrame(ushort[] frame)
 {
     //256x240 pixels, 32-bit BGRA
     ReadOnlySpan<byte> pixels = ColorHelper.GetData(frame);
