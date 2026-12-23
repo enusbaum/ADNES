@@ -120,8 +120,5 @@ Stores, transfers, SBC, PLP, SEC/SED/SEI and all undocumented opcodes have no un
 
 The running list. Check here first when a game misbehaves, add any new defect you find, and delete each entry in the commit that fixes it.
 
-**Rendering**
-- Nothing is drawn while rendering is disabled, so the previous picture stays in `FrameBuffer`. Hardware shows the backdrop color.
-
 **Lifecycle**
 - `Start()` while already running, or right after `Stop()` before the loop has ended, runs two emulation loops at once on the same components.

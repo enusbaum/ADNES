@@ -19,6 +19,7 @@ namespace ADNES.Tests.PPU
         private const byte IncrementBy32 = 0x04;
         private const byte NMIEnabled = 0x80;
         private const byte ShowBackground = 0x08;
+        private const byte ShowBackgroundInLeftMost = 0x02;
 
         /// <summary>
         ///     Ticks the PPU until the next frame is ready and returns the number of cycles it took
@@ -174,6 +175,54 @@ namespace ADNES.Tests.PPU
 
             Assert.AreEqual(0x12, mapper.ReadByte(PPUDATA));
             Assert.AreEqual(0x34, mapper.ReadByte(PPUDATA));
+        }
+
+        private static void SetPalette(NROM mapper, int index, byte color)
+        {
+            SetVRAMAddress(mapper, 0x3F00 + index);
+            mapper.WriteByte(PPUDATA, color);
+            SetVRAMAddress(mapper, 0x0000);
+        }
+
+        private static void AssertFrameIs(byte color, Core ppu)
+        {
+            for (var i = 0; i < ppu.FrameBuffer.Length; i++)
+                Assert.AreEqual(color, ppu.FrameBuffer[i], $"Pixel {i % 256},{i / 256}");
+        }
+
+        [TestMethod]
+        public void Frame_RenderingDisabled_ShowsBackdropColor()
+        {
+            var mapper = new NROM(new byte[1], null);
+            var ppu = new Core(mapper, (oam, _, _) => oam);
+            SetPalette(mapper, 0, 0x21);
+            RunFrame(ppu);
+
+            RunFrame(ppu);
+
+            AssertFrameIs(0x21, ppu);
+        }
+
+        [TestMethod]
+        public void Frame_RenderingTurnedOff_ReplacesPreviousPicture()
+        {
+            //Every pixel of tile 0 is color 1
+            var chrRom = new byte[0x2000];
+            System.Array.Fill(chrRom, (byte)0xFF, 0, 8);
+            var mapper = new NROM(new byte[1], chrRom);
+            var ppu = new Core(mapper, (oam, _, _) => oam);
+            SetPalette(mapper, 0, 0x0F);
+            SetPalette(mapper, 1, 0x16);
+            mapper.WriteByte(PPUMASK, ShowBackground | ShowBackgroundInLeftMost);
+            RunFrame(ppu);
+            RunFrame(ppu);
+            RunFrame(ppu);
+            AssertFrameIs(0x16, ppu);
+
+            mapper.WriteByte(PPUMASK, 0);
+            RunFrame(ppu);
+
+            AssertFrameIs(0x0F, ppu);
         }
 
         [TestMethod]

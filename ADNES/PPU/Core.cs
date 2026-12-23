@@ -352,10 +352,16 @@ namespace ADNES.PPU
                 _cycleState |= CycleStateFlags.Fetch;
 
             //------------------------------------
-            // If we're not rendering anything this cycle, we're done for now
+            // If we're not rendering anything this cycle, show the backdrop color and we're done for now
             //------------------------------------
             if (!_registerPPUMASK.IsFlagSet(PPUMaskFlags.ShowSprites) &&
-                !_registerPPUMASK.IsFlagSet(PPUMaskFlags.ShowBackground)) return;
+                !_registerPPUMASK.IsFlagSet(PPUMaskFlags.ShowBackground))
+            {
+                if (_scanLineState.IsFlagSet(ScanLineStateFlags.Visible) && _cycleState.IsFlagSet(CycleStateFlags.Visible))
+                    FrameBuffer[_currentScanline * 256 + (_currentCycle - 1)] = PPUMemory.ReadByte(0x3F00);
+
+                return;
+            }
 
             //We evaluate Sprites on cycle # 257
             if (_currentCycle == 257)
