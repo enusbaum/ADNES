@@ -30,6 +30,22 @@ namespace ADNES.Cartridge.Mappers
         NametableMirroring NametableMirroring { get; set; }
 
         /// <summary>
+        ///     Reads from a nametable
+        ///
+        ///     Although VRAM is inside the console, it's the cartridge that decides which part of it is at which address. There
+        ///     are four nametables but only enough VRAM for two, so some of them are the same one.
+        /// </summary>
+        /// <param name="address">$2000-$3EFF</param>
+        /// <param name="vram">VRAM of the PPU</param>
+        /// <returns></returns>
+        byte ReadNametable(int address, byte[] vram);
+
+        /// <summary>
+        ///     Writes to a nametable, in the same way as <see cref="ReadNametable" />
+        /// </summary>
+        void WriteNametable(int address, byte data, byte[] vram);
+
+        /// <summary>
         ///     IRQ signal to the CPU, which stays on until the game acknowledges it
         /// </summary>
         bool IRQ { get; }

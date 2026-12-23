@@ -342,6 +342,10 @@ namespace ADNES.Tests
 
             public void WatchPPUAddress(int address, long cycle) => mapper.WatchPPUAddress(address, cycle);
 
+            public byte ReadNametable(int address, byte[] vram) => mapper.ReadNametable(address, vram);
+
+            public void WriteNametable(int address, byte data, byte[] vram) => mapper.WriteNametable(address, data, vram);
+
             public void RegisterReadInterceptor(MapperBase.ReadInterceptor readInterceptor, int offset) =>
                 mapper.RegisterReadInterceptor(readInterceptor, offset);
 

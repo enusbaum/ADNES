@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Runtime.CompilerServices;
 using ADNES.Cartridge.Mappers;
-using ADNES.Cartridge.Mappers.Enums;
 
 namespace ADNES.PPU
 {
@@ -41,8 +40,8 @@ namespace ADNES.PPU
                 >= 0x3F00 and <= 0x3FFF => _paletteMemory[GetPaletteRamOffsetIndex(offset)],
                 // CHR (ROM or RAM) pattern tables
                 < 0x2000 => _memoryMapper.ReadByte(offset),
-                // Internal _vRam
-                <= 0x3EFF => _ppuVram[VramOffsetToOffsetIndex(offset)],
+                // Nametables in VRAM, which the cartridge decides the arrangement of
+                <= 0x3EFF => _memoryMapper.ReadNametable(offset, _ppuVram),
                 _ => throw new Exception($"Invalid PPU Memory Read at address: {offset:X4}")
             };
         }
@@ -59,9 +58,9 @@ namespace ADNES.PPU
                 case < 0x2000:
                     _memoryMapper.WriteByte(offset, data);
                     return;
-                // Internal VRAM
+                // Nametables in VRAM
                 case <= 0x3EFF:
-                    _ppuVram[VramOffsetToOffsetIndex(offset)] = data;
+                    _memoryMapper.WriteNametable(offset, data, _ppuVram);
                     return;
                 // Palette RAM addresses
                 case <= 0x3FFF:
@@ -87,45 +86,6 @@ namespace ADNES.PPU
             // Mirror $3F10, $3F14, $3F18, $3F1C to $3F00, $3F14, $3F08 $3F0C
             if (index >= 16 && (index - 16) % 4 == 0) return index - 16;
 
-            return index;
-        }
-
-        /// <summary>
-        ///     Given a address $2000-$3EFFF, returns the index in the VRAM array
-        ///     that the address points to depending on the current VRAM mirroring
-        ///     mode.
-        ///
-        ///     We get the mirroring mode from the memory mapper, which loaded it
-        ///     from the cartridge/ROM
-        /// </summary>
-        /// <returns>Offset of the Index</returns>
-        /// <param name="offset">Index Offset</param>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public int VramOffsetToOffsetIndex(int offset)
-        {
-            // Address in VRAM indexed with 0 at 0x2000
-            var index = (offset - 0x2000) % 0x1000;
-            switch (_memoryMapper.NametableMirroring)
-            {
-                case NametableMirroring.FourScreen:
-                    break;
-                case NametableMirroring.Vertical:
-                    // If in one of the mirrored regions, subtract 0x800 to get index
-                    if (index >= 0x800) index -= 0x800;
-                    break;
-                case NametableMirroring.Horizontal:
-                    if (index >= 0x800) index = (index - 0x800) % 0x400 + 0x400; // In the 2 B regions
-                    else index %= 0x400; // In one of the 2 A regions
-                    break;
-                case NametableMirroring.SingleLower:
-                    index %= 0x400;
-                    break;
-                case NametableMirroring.SingleUpper:
-                    index = index % 0x400 + 0x400;
-                    break;
-                default:
-                    throw new ArgumentOutOfRangeException();
-            }
             return index;
         }
     }

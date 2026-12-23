@@ -60,7 +60,7 @@ PPU registers are **interceptors**: the `PPU.Core` constructor registers a deleg
 
 `CPU/Memory.cs` handles `$4000-$4017` itself and forwards only `$4014`. `$4016` is controller 1 (`$40` or `$41`, as its upper bits aren't connected). The rest are the registers of the APU, which is on the same chip as the CPU and so isn't connected through the mapper. Only `$4015` can be read, the others return open bus (`$40`).
 
-The mapper also owns `NametableMirroring`, which `PPU/Memory.cs` consults on every VRAM access because MMC1 changes it at runtime.
+The mapper also decides which nametable is where, as the cartridge does on hardware. `PPU/Memory.cs` owns the VRAM but passes it to `ReadNametable` and `WriteNametable` of the mapper, which use `NametableMirroring` unless a mapper overrides them.
 
 ### CPU (`CPU/Core.cs`)
 

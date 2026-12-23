@@ -35,6 +35,8 @@ namespace ADNES.Cartridge.Mappers
         /// </summary>
         private const int ChrWindowSize = 1 * KB;
 
+        protected const int NametableSize = 1 * KB;
+
         /// <summary>
         ///     The program, read by the CPU
         /// </summary>
@@ -142,6 +144,35 @@ namespace ADNES.Cartridge.Mappers
         public virtual void WriteConsecutiveByte(int offset, byte data) => WriteByte(offset, data);
 
         public virtual void WatchPPUAddress(int address, long cycle) { }
+
+        public virtual byte ReadNametable(int address, byte[] vram) => vram[GetVRAMOffset(address)];
+
+        public virtual void WriteNametable(int address, byte data, byte[] vram) => vram[GetVRAMOffset(address)] = data;
+
+        /// <summary>
+        ///     Finds the part of VRAM that a nametable address is connected to
+        ///
+        ///     https://www.nesdev.org/wiki/Mirroring#Nametable_Mirroring
+        /// </summary>
+        /// <param name="address"></param>
+        /// <returns></returns>
+        private int GetVRAMOffset(int address)
+        {
+            //$3000-$3EFF are the same nametables again
+            var nametable = address / NametableSize % 4;
+
+            var page = NametableMirroring switch
+            {
+                NametableMirroring.Horizontal => nametable / 2,
+                NametableMirroring.Vertical => nametable % 2,
+                NametableMirroring.SingleLower => 0,
+                NametableMirroring.SingleUpper => 1,
+                NametableMirroring.FourScreen => nametable,
+                _ => throw new ArgumentOutOfRangeException()
+            };
+
+            return page * NametableSize + address % NametableSize;
+        }
 
         /// <summary>
         ///     Writes to $8000-$FFFF, which don't change PRG ROM but do reach the registers of the mapper
