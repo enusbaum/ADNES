@@ -115,6 +115,22 @@ namespace ADNES.Tests.PPU
         }
 
         [TestMethod]
+        public void PPUADDR_FirstWrite_DoesNotChangeAddressUntilSecondWrite()
+        {
+            var mapper = new NROM(new byte[1], null);
+            var ppu = new Core(mapper, (oam, _, _) => oam);
+            SetVRAMAddress(mapper, 0x2005);
+
+            mapper.WriteByte(PPUADDR, 0x21);
+            mapper.WriteByte(PPUDATA, 0x77);
+            Assert.AreEqual(0x77, ppu.PPUMemory.ReadByte(0x2005));
+
+            mapper.WriteByte(PPUADDR, 0x08);
+            mapper.WriteByte(PPUDATA, 0x66);
+            Assert.AreEqual(0x66, ppu.PPUMemory.ReadByte(0x2108));
+        }
+
+        [TestMethod]
         [DataRow(0x4005, 0x0005)]
         [DataRow(0x6123, 0x2123)]
         [DataRow(0xFF01, 0x3F01)]

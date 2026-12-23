@@ -203,7 +203,7 @@ namespace ADNES.PPU
             {
                 UpdatePPUSTATUSRegister(value);
 
-                _registerPPUADDR = value;
+                //The address only changes once both halves have been written
                 if (_writeOrderToggle == 0)
                 {
                     _registerPPUSCROLL = (_registerPPUSCROLL & 0x00FF) | ((value & 0x3F) << 8);

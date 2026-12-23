@@ -121,7 +121,6 @@ Stores, transfers, SBC, PLP, SEC/SED/SEI and all undocumented opcodes have no un
 The running list. Check here first when a game misbehaves, add any new defect you find, and delete each entry in the commit that fixes it.
 
 **Rendering**
-- The first write to `$2006` changes the active VRAM address (`v`) right away. It should only change `t` until the second write.
 - Nothing is drawn while rendering is disabled, so the previous picture stays in `FrameBuffer`. Hardware shows the backdrop color.
 
 **Lifecycle**
