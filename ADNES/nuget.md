@@ -81,7 +81,7 @@ Both methods are called on the thread of the emulator, and the frame is only val
 | 9 | MMC2 | Punch-Out!! |
 | 66 | GxROM | Super Mario Bros. / Duck Hunt |
 
-Not supported yet: recorded samples (the DMC sound channel), saved games, a second controller and PAL games.
+Not supported yet: saved games, a second controller and PAL games.
 
 ## Demo
 

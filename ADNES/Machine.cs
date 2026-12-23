@@ -151,7 +151,7 @@ namespace ADNES
         /// <param name="lastCycle">CPU cycle that the last cycle of the instruction starts at</param>
         private void CatchUpToLastCycle(long lastCycle)
         {
-            CatchUp(lastCycle);
+            CatchUp(lastCycle, isWriteNext: _cpu.CPUMemory.IsWriting);
             _isLastCycle = true;
 
             _cpu.IRQ = _apu.IRQ || _memoryMapper.IRQ;
@@ -163,28 +163,84 @@ namespace ADNES
         }
 
         /// <summary>
-        ///     Runs the APU and PPU until they have caught up to the given CPU cycle, at 1 APU and 3 PPU cycles for each
+        ///     Runs the APU and PPU until they have caught up to the given CPU cycle
         /// </summary>
         /// <param name="cpuCycle"></param>
-        private void CatchUp(long cpuCycle)
+        /// <param name="isWriteNext">Whether the CPU writes something in that cycle, so it can't be halted right before</param>
+        private void CatchUp(long cpuCycle, bool isWriteNext = false)
         {
             while (_caughtUpCycle < cpuCycle)
             {
-                if (_ppuCyclesIntoCPUCycle == 0)
-                    _apu.Tick();
+                RunCycle();
 
-                for (; _ppuCyclesIntoCPUCycle < 3; _ppuCyclesIntoCPUCycle++)
-                    _ppu.Tick();
+                var canHaltCPU = !isWriteNext || _caughtUpCycle < cpuCycle;
 
-                _ppuCyclesIntoCPUCycle = 0;
-                _caughtUpCycle++;
-
-                var nmiSignal = _ppu.NMI;
-                if (nmiSignal && !_previousNMISignal)
-                    _nmiDetected = true;
-
-                _previousNMISignal = nmiSignal;
+                //The CPU reaches the given cycle that much later
+                if (_apu.DMC.NeedsByte && canHaltCPU)
+                    cpuCycle += ReadSampleByte();
             }
+        }
+
+        /// <summary>
+        ///     Runs the APU and PPU for the rest of the current CPU cycle, which is 1 APU and 3 PPU cycles
+        /// </summary>
+        private void RunCycle()
+        {
+            if (_ppuCyclesIntoCPUCycle == 0)
+                _apu.Tick();
+
+            for (; _ppuCyclesIntoCPUCycle < 3; _ppuCyclesIntoCPUCycle++)
+                _ppu.Tick();
+
+            _ppuCyclesIntoCPUCycle = 0;
+            _caughtUpCycle++;
+
+            var nmiSignal = _ppu.NMI;
+            if (nmiSignal && !_previousNMISignal)
+                _nmiDetected = true;
+
+            _previousNMISignal = nmiSignal;
+        }
+
+        /// <summary>
+        ///     Reads the next byte of the sample that the DMC is playing, for which the CPU is halted
+        ///
+        ///     An OAM DMA that's in progress goes on until the byte is read
+        ///
+        ///     https://www.nesdev.org/wiki/DMA#DMC_DMA
+        /// </summary>
+        /// <returns>Number of cycles that the CPU was halted for</returns>
+        private long ReadSampleByte()
+        {
+            var start = _cpu.Cycles;
+
+            //It takes one cycle to halt the CPU, one in which nothing happens, and maybe one more until memory can be read
+            RunHaltedCycle();
+            RunHaltedCycle();
+            if (!_apu.CanReadMemoryNext)
+                RunHaltedCycle();
+
+            _cpu.Cycles++;
+            RunCycle();
+            _apu.DMC.Load(_memoryMapper.ReadByte(_apu.DMC.Address));
+
+            //The OAM DMA now also has to wait until it can read memory again
+            if (_cpuIdleCycles > 0)
+                _cpuIdleCycles++;
+
+            return _cpu.Cycles - start;
+        }
+
+        /// <summary>
+        ///     Runs one CPU cycle while the CPU is halted, but the memory is free for an OAM DMA
+        /// </summary>
+        private void RunHaltedCycle()
+        {
+            if (_cpuIdleCycles > 0)
+                _cpuIdleCycles--;
+
+            _cpu.Cycles++;
+            RunCycle();
         }
 
         /// <summary>

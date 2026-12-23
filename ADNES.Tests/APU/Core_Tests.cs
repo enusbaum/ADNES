@@ -21,7 +21,9 @@ namespace ADNES.Tests.APU
         private const byte Pulse2 = 0x02;
         private const byte Triangle = 0x04;
         private const byte Noise = 0x08;
+        private const byte DMC = 0x10;
         private const byte FrameIRQ = 0x40;
+        private const byte DMCIRQ = 0x80;
 
         private readonly AudioOutput _output = new(framesPerSecond: 60);
         private readonly Core _apu;
@@ -218,6 +220,94 @@ namespace ADNES.Tests.APU
             Assert.IsTrue(ListenFor(8_000) > 1000);
             Run(3_000);
             Assert.AreEqual(canBeHeard, ListenFor(10_000) > 1000);
+        }
+
+        /// <summary>
+        ///     Runs until the DMC needs a byte, which the console would read for it
+        /// </summary>
+        private void WaitForDMC()
+        {
+            for (var cycle = 0; !_apu.DMC.NeedsByte; cycle++)
+            {
+                Assert.IsTrue(cycle < 5_000, "No byte requested");
+                Run(1);
+            }
+        }
+
+        /// <summary>
+        ///     Unlike the other channels, it starts by being enabled
+        /// </summary>
+        [TestMethod]
+        public void DMC_IsStartedAndStoppedByStatus()
+        {
+            _apu.Write(0x4012, 0x01);
+            _apu.Write(0x4013, 0x01);
+            Assert.AreEqual(0, _apu.ReadStatus());
+
+            _apu.Write(Status, DMC);
+            Assert.AreEqual(DMC, _apu.ReadStatus());
+            WaitForDMC();
+            Assert.AreEqual(0xC040, _apu.DMC.Address);
+
+            _apu.Write(Status, 0x0F);
+            Assert.AreEqual(0, _apu.ReadStatus());
+        }
+
+        /// <summary>
+        ///     Memory can only be read every other cycle, so writing one cycle later makes no difference
+        /// </summary>
+        [TestMethod]
+        [DataRow(1, 2)]
+        [DataRow(2, 3)]
+        [DataRow(3, 2)]
+        public void DMC_RequestsFirstByteWhenMemoryCanBeRead(int cyclesBefore, int expected)
+        {
+            Run(cyclesBefore);
+            _apu.Write(Status, DMC);
+
+            for (var i = 1; i < expected; i++)
+                Run(1);
+            Assert.IsFalse(_apu.DMC.NeedsByte);
+
+            Run(1);
+            Assert.IsTrue(_apu.DMC.NeedsByte);
+            Assert.IsTrue(_apu.CanReadMemoryNext);
+        }
+
+        /// <summary>
+        ///     Reading the status only acknowledges the IRQ of the frame counter, this one takes a write
+        /// </summary>
+        [TestMethod]
+        public void DMC_IRQ_IsAcknowledgedByWritingStatus()
+        {
+            _apu.Write(FrameCounter, 0x40);
+            _apu.Write(0x4010, 0x80);
+            _apu.Write(Status, DMC);
+            WaitForDMC();
+            _apu.DMC.Load(0x00);
+
+            Assert.IsTrue(_apu.IRQ);
+            Assert.AreEqual(DMCIRQ, _apu.ReadStatus());
+            Assert.AreEqual(DMCIRQ, _apu.ReadStatus());
+
+            _apu.Write(Status, 0x00);
+            Assert.IsFalse(_apu.IRQ);
+            Assert.AreEqual(0, _apu.ReadStatus());
+        }
+
+        /// <summary>
+        ///     Some games play samples by writing every level themselves
+        /// </summary>
+        [TestMethod]
+        public void DMC_CanBeHeard()
+        {
+            //Turning on the console makes a click as well
+            Run(100_000);
+            Assert.IsTrue(ListenFor(1_000) < 10, "Silence");
+
+            _apu.Write(0x4011, 0x7F);
+
+            Assert.IsTrue(ListenFor(1_000) > 1000, "Click");
         }
 
         [TestMethod]

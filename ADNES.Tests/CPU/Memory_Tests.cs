@@ -88,6 +88,34 @@ namespace ADNES.Tests.CPU
             CollectionAssert.AreEqual(new[] { "Synchronize", $"Read {address:X4}" }, _mapper.Log);
         }
 
+        /// <summary>
+        ///     The APU can't use the memory during a write, so this has to be known by the time that it catches up
+        /// </summary>
+        [TestMethod]
+        public void IsWriting_IsKnownWhenSynchronizing()
+        {
+            var isWriting = new List<bool>();
+            _memory.Synchronize = () => isWriting.Add(_memory.IsWriting);
+
+            _memory.WriteByte(0x2000, 0x00);
+            _memory.ReadByte(0x2002);
+            _memory.WriteByte(0x4015, 0x00);
+            _memory.ReadByte(0x4015);
+            _memory.WriteByte(0x8000, 0x00);
+
+            CollectionAssert.AreEqual(new[] { true, false, true, false, true }, isWriting);
+        }
+
+        [TestMethod]
+        public void IsWriting_IncludesRAM()
+        {
+            _memory.WriteByte(0x0200, 0x00);
+            Assert.IsTrue(_memory.IsWriting);
+
+            _memory.ReadByte(0x0200);
+            Assert.IsFalse(_memory.IsWriting);
+        }
+
         [TestMethod]
         public void OAMDMA_WriteReachesThePPU()
         {

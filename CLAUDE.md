@@ -40,7 +40,7 @@ The NuGet package page uses `ADNES/nuget.md`, and only changes with a new versio
 3. Passes on an NMI to the CPU if the PPU's NMI signal turned on before the instruction's last cycle. If it turned on later, the next instruction runs first, as on hardware. The same goes for the APU's IRQ.
 4. Returns `true` if a frame was completed. `Emulator` then invokes the host's delegate and waits for as long as `FrameLimiter` says to hold the `EmulatorSpeed` frame rate.
 
-The CPU is instruction-stepped, not cycle-stepped. What keeps them in sync within an instruction is `CPU.Memory.Synchronize`, which `CPU/Memory.cs` invokes before it accesses an APU or PPU register or OAM DMA, writes to the cartridge, or reads its registers at `$4020-$5FFF`. `Machine` then runs the APU and PPU up to the instruction's last cycle, which is when instructions access memory. Anything new that lets the CPU affect either has to invoke it too. Moving the access by even one dot breaks the `ppu_vbl_nmi` test ROMs, and by one cycle those of `apu_test`. All of them pass, except for the two about the DMC.
+The CPU is instruction-stepped, not cycle-stepped. What keeps them in sync within an instruction is `CPU.Memory.Synchronize`, which `CPU/Memory.cs` invokes before it accesses an APU or PPU register or OAM DMA, writes to the cartridge, or reads its registers at `$4020-$5FFF`. `Machine` then runs the APU and PPU up to the instruction's last cycle, which is when instructions access memory. Anything new that lets the CPU affect either has to invoke it too. Moving the access by even one dot breaks the `ppu_vbl_nmi` test ROMs, and by one cycle those of `apu_test`. All of them pass.
 
 `CPU.Core.IRQ` is the IRQ line, which stays set until the cause is acknowledged. The APU and the cartridge are connected to it.
 
@@ -98,7 +98,9 @@ Addresses with nothing connected return `ReadOpenBus(offset)` and ignore writes;
 
 `Core` decodes the registers and ticks once per CPU cycle, at the start of the cycle. `Channels/` has a class for each channel, which are built from the parts in `Units/`. `FrameCounter` is the clock that drives those parts.
 
-The DMC, which plays recorded samples, isn't connected yet.
+The DMC plays recorded samples, and is the only channel that reads memory. `Machine.ReadSampleByte` does that for it, during which the CPU is halted for 3 or 4 cycles, or fewer if an OAM DMA is in progress. That can be in the middle of an instruction, but not right before a write, which is what `CPU.Memory.IsWriting` is for. The `sprdma_and_dmc_dma` test ROMs notice if any of this is off by one cycle.
+
+On hardware, a CPU that's halted while it reads a controller or `$2007` reads it more than once, which games have to work around. That's left out on purpose, so `dma_4016_read` and `dma_2007_read` of the `dmc_dma_during_read4` test ROMs fail.
 
 Every cycle, `Mixer` combines the outputs of the channels and `Output/AudioOutput` averages them into samples (48 kHz, 16-bit, mono). `Emulator` passes those on to the host right after each frame. ADNES never plays them itself, because that takes a different library on every operating system. Without an audio delegate, or in `Turbo`, there is no `AudioOutput` and the APU only does what games can notice.
 

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using ADNES.APU.Output;
 using ADNES.Cartridge;
@@ -285,6 +286,192 @@ namespace ADNES.Tests
 
             var waves = samples.Zip(samples.Skip(1)).Count(pair => pair.First < 0 && pair.Second >= 0);
             Assert.AreEqual(440, waves, 1);
+        }
+
+        /// <summary>
+        ///     Program that plays a sample over and over
+        /// </summary>
+        /// <param name="rate"></param>
+        /// <param name="address">$C000 + this * 64</param>
+        /// <param name="next">What to do in the meantime</param>
+        private static byte[] PlaySample(byte rate, byte address, params byte[] next) =>
+        [
+            0xA9, (byte)(0x40 | rate), 0x8D, 0x10, 0x40, //Rate and loop
+            0xA9, address, 0x8D, 0x12, 0x40,
+            0xA9, 0x10, 0x8D, 0x15, 0x40,                //Start
+            ..next
+        ];
+
+        /// <summary>
+        ///     Number of steps in the program above
+        /// </summary>
+        private const int StepsBeforeSample = 6;
+
+        /// <summary>
+        ///     The CPU can't use the memory while the APU does. It's halted for 4 cycles, except for the first byte that's
+        ///     requested at a better moment. Everything else goes on.
+        ///
+        ///     https://www.nesdev.org/wiki/DMA#DMC_DMA
+        /// </summary>
+        [TestMethod]
+        public void DMC_HaltsCPUToReadSample()
+        {
+            //JMP to itself
+            var machine = PowerOn(PlaySample(0x0F, 0x00, 0x4C, 0x0F, 0xC0));
+            for (var i = 0; i < StepsBeforeSample; i++)
+                machine.Step();
+
+            var halts = new List<(long Cycle, long Length)>();
+            while (machine.CPUCycles < 10_000)
+            {
+                var cycles = Step(machine);
+                Assert.AreEqual((machine.CPUCycles - 4) * 3, machine.PPUCycles);
+                if (cycles > 3)
+                    halts.Add((machine.CPUCycles, cycles - 3));
+            }
+
+            Assert.AreEqual(3, halts[0].Length);
+            Assert.IsTrue(halts.Count > 20);
+            foreach (var halt in halts.Skip(1))
+                Assert.AreEqual(4, halt.Length);
+
+            //Each byte has 8 bits of 54 cycles each. The CPU only notices after the 3 cycles of the JMP.
+            for (var i = 3; i < halts.Count; i++)
+                Assert.AreEqual(54 * 8, halts[i].Cycle - halts[i - 1].Cycle, 3);
+        }
+
+        /// <summary>
+        ///     The CPU can't be halted during a write. The byte is read once that's done, which happens to be a better moment.
+        /// </summary>
+        [TestMethod]
+        [DataRow(new byte[] { 0x8D, 0x02, 0x20 }, true, DisplayName = "STA $2002")]
+        [DataRow(new byte[] { 0x8D, 0x00, 0x02 }, true, DisplayName = "STA $0200")]
+        [DataRow(new byte[] { 0xAD, 0x02, 0x20 }, false, DisplayName = "LDA $2002")]
+        [DataRow(new byte[] { 0xAD, 0x00, 0x02 }, false, DisplayName = "LDA $0200")]
+        public void DMC_WaitsForCPUToWrite(byte[] instruction, bool isWrite)
+        {
+            //The bytes don't take a multiple of the 7 cycles that this takes along with a JMP, so they're requested in each of them
+            var machine = PowerOn(PlaySample(0x0F, 0x00, [..instruction, 0x4C, 0x0F, 0xC0]));
+            for (var i = 0; i < StepsBeforeSample; i++)
+                machine.Step();
+
+            var halts = new List<long>();
+            while (machine.CPUCycles < 100_000)
+            {
+                var cycles = Step(machine) + Step(machine);
+                if (cycles > 7)
+                    halts.Add(cycles - 7);
+            }
+
+            //The first byte always takes 3 cycles
+            var expected = isWrite ? new long[] { 3, 4 } : [4];
+            CollectionAssert.AreEquivalent(expected, halts.Skip(1).Distinct().ToArray());
+        }
+
+        /// <summary>
+        ///     When the CPU is halted in the middle of an instruction, it accesses the PPU that much later
+        /// </summary>
+        [TestMethod]
+        public void DMC_DelaysAccessOfPPURegisters()
+        {
+            //LDA $2002, JMP to it
+            var program = PlaySample(0x0F, 0x00, 0xAD, 0x02, 0x20, 0x4C, 0x0F, 0xC0);
+            var accesses = 0;
+            Machine machine = null;
+            machine = new Machine(new PPUAccessProbe(new NESCartridge(TestRom.BuildProgram(program)).MemoryMapper, () =>
+            {
+                accesses++;
+
+                //The console starts at cycle 4, and the 4th cycle of the LDA isn't counted yet
+                Assert.AreEqual((machine.CPUCycles - 4 + 3) * 3 + 2, machine.PPUCycles, $"Access {accesses}");
+            }), new NESController());
+
+            while (machine.CPUCycles < 10_000)
+                machine.Step();
+
+            Assert.IsTrue(accesses > 1_000);
+        }
+
+        /// <summary>
+        ///     Plays a sample of one byte that goes up 4 times and then down again, which makes a wave
+        /// </summary>
+        [TestMethod]
+        public void DMC_PlaysSampleFromCartridge()
+        {
+            var rom = TestRom.BuildProgram(PlaySample(0x00, 0x01, 0x4C, 0x0F, 0xC0));
+            rom[16 + 0x40] = 0x0F;
+            var output = new AudioOutput(framesPerSecond: 60);
+            var machine = new Machine(new NESCartridge(rom).MemoryMapper, new NESController(), output);
+
+            while (!machine.Step()) { }
+            output.TakeSamples();
+
+            for (var frame = 0; frame < 60; frame++)
+                while (!machine.Step()) { }
+            var samples = output.TakeSamples();
+
+            //1,789,773 Hz / (428 * 8)
+            var waves = samples.Zip(samples.Skip(1)).Count(pair => pair.First < 0 && pair.Second >= 0);
+            Assert.AreEqual(523, waves, 1);
+        }
+
+        /// <summary>
+        ///     Both kinds of DMA can be in progress at once. The CPU is halted already, so that saves the DMC most of its cycles,
+        ///     but the sprites have to wait while it reads and then until it's their turn again.
+        ///
+        ///     https://www.nesdev.org/wiki/DMA#DMC_DMA_during_OAM_DMA
+        /// </summary>
+        [TestMethod]
+        [DataRow(new byte[] { }, DisplayName = "513 cycles")]
+        [DataRow(new byte[] { 0x85, 0x10 }, DisplayName = "514 cycles")]
+        public void DMC_DuringOAMDMA_HaltsCPUForFewerCycles(byte[] oddInstruction)
+        {
+            var cycles = new List<long>();
+
+            //The more NOPs, the later the OAM DMA is compared to the byte that's read. It ends before that at first, and later
+            //starts after it.
+            for (var nops = 1_100; nops < 1_720; nops++)
+            {
+                //LDA #$02, the NOPs, STA $4014, STA $2002
+                var program = PlaySample(0x00, 0x00, [
+                    ..oddInstruction, 0xA9, 0x02, ..Enumerable.Repeat((byte)0xEA, nops), 0x8D, 0x14, 0x40, 0x8D, 0x02, 0x20]);
+                var end = 0L;
+                Machine machine = null;
+                machine = new Machine(new PPUAccessProbe(new NESCartridge(TestRom.BuildProgram(program)).MemoryMapper,
+                    () => end = machine.CPUCycles), new NESController());
+
+                for (var i = 0; i < StepsBeforeSample + oddInstruction.Length / 2 + 1 + nops; i++)
+                    machine.Step();
+                var start = machine.CPUCycles;
+                while (end == 0)
+                    machine.Step();
+
+                cycles.Add(end - start);
+            }
+
+            //Before the OAM DMA and after it, reading takes the usual 4 cycles
+            var extraCycles = cycles.Select(count => count - cycles[0]).ToArray();
+            var changes = extraCycles.Where((extra, i) => i == 0 || extra != extraCycles[i - 1]).ToArray();
+            CollectionAssert.AreEqual(new long[] { 0, 4, 3, 1, 2, 4, 0 }, changes, string.Join(", ", changes));
+        }
+
+        /// <summary>
+        ///     The interrupt comes with the last byte, which here is also the first
+        /// </summary>
+        [TestMethod]
+        public void IRQ_FromDMC_InterruptsCPU()
+        {
+            var rom = TestRom.BuildProgram(
+                0xA9, 0x40, 0x8D, 0x17, 0x40, //No IRQ from the frame counter
+                0xA9, 0x80, 0x8D, 0x10, 0x40, //Enable that of the DMC
+                0xA9, 0x10, 0x8D, 0x15, 0x40, //Start
+                0x58,                         //CLI
+                0xEA, 0xEA, 0xEA);
+            rom[16 + 0x3FFF] = 0xD0;          //IRQ Vector ($D000)
+            var machine = new Machine(new NESCartridge(rom).MemoryMapper, new NESController());
+
+            //The CLI and the first NOP take 3 cycles longer, as the byte is read. The next one sees the IRQ.
+            AssertSteps(machine, 2, 4, 2, 4, 2, 4, 2, 5, 13);
         }
 
         /// <summary>

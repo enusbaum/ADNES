@@ -21,14 +21,26 @@ namespace ADNES.APU
         private readonly FrameCounter _frameCounter = new();
 
         /// <summary>
+        ///     The only channel that needs something from outside of the APU, which is the memory that its samples are in
+        /// </summary>
+        public readonly DMC DMC = new();
+
+        /// <summary>
         ///     Alternates every CPU cycle, as parts of the APU run at half the speed of the CPU
         /// </summary>
         private bool _isOddCycle;
 
         /// <summary>
+        ///     Whether the next CPU cycle is one of those that the APU can read memory in, which is every other
+        ///
+        ///     https://www.nesdev.org/wiki/DMA#Cadence
+        /// </summary>
+        public bool CanReadMemoryNext => _isOddCycle;
+
+        /// <summary>
         ///     Whether the APU is requesting an interrupt
         /// </summary>
-        public bool IRQ => _frameCounter.IRQ;
+        public bool IRQ => _frameCounter.IRQ || DMC.IRQ;
 
         /// <summary>
         ///     Handles a write to one of the registers at $4000-$4013, $4015 and $4017
@@ -53,11 +65,21 @@ namespace ADNES.APU
                 case <= 0x400F:
                     _noise.Write(register, value);
                     break;
+                case <= 0x4013:
+                    DMC.Write(register, value);
+                    break;
                 case 0x4015:
                     _pulse1.LengthCounter.IsEnabled = value.IsBitSet(0);
                     _pulse2.LengthCounter.IsEnabled = value.IsBitSet(1);
                     _triangle.LengthCounter.IsEnabled = value.IsBitSet(2);
                     _noise.LengthCounter.IsEnabled = value.IsBitSet(3);
+
+                    if (value.IsBitSet(4))
+                        DMC.Start(_isOddCycle);
+                    else
+                        DMC.Stop();
+
+                    DMC.AcknowledgeIRQ();
                     break;
                 case 0x4017:
                     _frameCounter.Write(value, _isOddCycle);
@@ -77,7 +99,9 @@ namespace ADNES.APU
             if (_pulse2.LengthCounter.IsActive) status |= 1 << 1;
             if (_triangle.LengthCounter.IsActive) status |= 1 << 2;
             if (_noise.LengthCounter.IsActive) status |= 1 << 3;
+            if (DMC.IsPlaying) status |= 1 << 4;
             if (_frameCounter.IRQ) status |= 1 << 6;
+            if (DMC.IRQ) status |= 1 << 7;
 
             _frameCounter.AcknowledgeIRQ();
 
@@ -93,6 +117,7 @@ namespace ADNES.APU
 
             _triangle.Tick();
             _noise.Tick();
+            DMC.Tick();
 
             if (_isOddCycle)
             {
@@ -118,7 +143,7 @@ namespace ADNES.APU
                 _noise.TickHalfFrame();
             }
 
-            audioOutput?.Add(Mixer.Mix(_pulse1.Output, _pulse2.Output, _triangle.Output, _noise.Output, dmc: 0));
+            audioOutput?.Add(Mixer.Mix(_pulse1.Output, _pulse2.Output, _triangle.Output, _noise.Output, DMC.Output));
         }
     }
 }

@@ -31,12 +31,19 @@ namespace ADNES.CPU
         public Action Synchronize { get; set; }
 
         /// <summary>
+        ///     Whether the last access was a write, during which the CPU can't be halted
+        /// </summary>
+        public bool IsWriting { get; private set; }
+
+        /// <summary>
         ///     Reads a single byte from the specified offset in the memory address space
         /// </summary>
         /// <param name="offset"></param>
         /// <returns></returns>
         public byte ReadByte(int offset)
         {
+            IsWriting = false;
+
             //The address bus is 16 bits wide, so anything past the end wraps around
             offset &= 0xFFFF;
 
@@ -81,6 +88,8 @@ namespace ADNES.CPU
         /// <param name="data"></param>
         public void WriteByte(int offset, byte data)
         {
+            IsWriting = true;
+
             //The address bus is 16 bits wide, so anything past the end wraps around
             offset &= 0xFFFF;
 

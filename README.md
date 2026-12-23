@@ -13,7 +13,7 @@ The project started as my personal journey to learn more about the NES and its u
 
 - **CPU**: every instruction, including the undocumented ones that some games rely on, with the right number of cycles
 - **PPU** (graphics): background, sprites and scrolling, drawn one pixel at a time, so that effects in the middle of the screen work
-- **APU** (sound): both pulse channels, the triangle and the noise channel
+- **APU** (sound): all five channels, including the one that plays recorded samples such as drums and voices
 - **Cartridges**: the mappers below, which cover most of the games that were released
 - **Controller**: the first player's
 
@@ -31,7 +31,6 @@ The project started as my personal journey to learn more about the NES and its u
 
 What's still missing:
 
-- The fifth sound channel (DMC), which plays recorded samples such as drums and voices
 - Saved games: battery-backed memory works while a game is running, but isn't kept afterwards
 - The second controller, the Zapper and other accessories
 - Color emphasis, which some games use to tint the screen
