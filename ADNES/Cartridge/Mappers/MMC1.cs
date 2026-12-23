@@ -270,8 +270,8 @@ namespace ADNES.Cartridge.Mappers
             switch (_currentChrMode)
             {
                 case 0:
-                    //8K (4K+4K contiguous)
-                    _chrBank0Offset = ((_chrBank0 & 0x1E) >> 1) * 0x1000;
+                    //8K (4K+4K contiguous), the bank number is in 4K units with the low bit ignored
+                    _chrBank0Offset = (_chrBank0 & 0x1E) * 0x1000;
                     _chrBank1Offset = _chrBank0Offset + 0x1000;
                     break;
                 case 1:
@@ -286,8 +286,8 @@ namespace ADNES.Cartridge.Mappers
             switch (_currentPrgMode)
             {
                 case 0:
-                case 1: //32KB (16KB+16KB contiguous) Switched
-                    _prgBank0Offset = ((_prgBank & 0xE) >> 1) * 0x4000;
+                case 1: //32KB (16KB+16KB contiguous) Switched, the bank number is in 16KB units with the low bit ignored
+                    _prgBank0Offset = (_prgBank & 0xE) * 0x4000;
                     _prgBank1Offset = _prgBank0Offset + 0x4000;
                     break;
                 case 2: //16KB Fixed (First) + 16KB Switched

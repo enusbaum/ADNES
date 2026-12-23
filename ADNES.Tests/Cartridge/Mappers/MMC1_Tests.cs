@@ -24,6 +24,8 @@ namespace ADNES.Tests.Cartridge.Mappers
 
         /// <summary>
         ///     Creates an MMC1 mapper where the first byte of each 16KB PRG bank and each 4KB CHR bank is the bank number
+        ///
+        ///     The mapper is reset the way games do on startup, which selects PRG mode 3 (last bank fixed at $C000)
         /// </summary>
         private static MMC1 CreateMapper(int prgBanks, int chr4KBanks, bool useChrRam = false)
         {
@@ -35,15 +37,16 @@ namespace ADNES.Tests.Cartridge.Mappers
             for (var bank = 0; bank < chr4KBanks; bank++)
                 chr[bank * 0x1000] = (byte)bank;
 
-            return new MMC1(prgBanks, chr, prgRom, useChrRam, true);
+            var mapper = new MMC1(prgBanks, chr, prgRom, useChrRam, true);
+            mapper.WriteByte(0x8000, 0x80);
+            return mapper;
         }
 
         /// <summary>
-        ///     Resets the shift register, then writes a 5-bit value to an internal register one bit at a time
+        ///     Writes a 5-bit value to an internal register one bit at a time
         /// </summary>
         private static void WriteRegister(MMC1 mapper, int register, byte value)
         {
-            mapper.WriteByte(0x8000, 0x80);
             for (var bit = 0; bit < 5; bit++)
                 mapper.WriteByte(register, (byte)((value >> bit) & 1));
         }
@@ -57,11 +60,38 @@ namespace ADNES.Tests.Cartridge.Mappers
         {
             var mapper = CreateMapper(prgBanks: 8, chr4KBanks: 32);
 
-            //The reset in WriteRegister selects this PRG mode
             WriteRegister(mapper, PRGBank, (byte)bank);
 
             Assert.AreEqual(expected, mapper.ReadByte(0x8000));
             Assert.AreEqual(7, mapper.ReadByte(0xC000));
+        }
+
+        [TestMethod]
+        public void PRGFixedFirstMode_SwitchesBankAtC000()
+        {
+            var mapper = CreateMapper(prgBanks: 8, chr4KBanks: 32);
+
+            WriteRegister(mapper, Control, PRGFixedFirst_CHR8K);
+            WriteRegister(mapper, PRGBank, 5);
+
+            Assert.AreEqual(0, mapper.ReadByte(0x8000));
+            Assert.AreEqual(5, mapper.ReadByte(0xC000));
+        }
+
+        [TestMethod]
+        [DataRow(0, 0, 1)]
+        [DataRow(2, 2, 3)]
+        [DataRow(3, 2, 3, DisplayName = "Low bit of the bank number is ignored")]
+        [DataRow(6, 6, 7)]
+        public void PRG32KMode_SwitchesBothBanksTogether(int bank, int expected8000, int expectedC000)
+        {
+            var mapper = CreateMapper(prgBanks: 8, chr4KBanks: 32);
+
+            WriteRegister(mapper, Control, PRG32K_CHR8K);
+            WriteRegister(mapper, PRGBank, (byte)bank);
+
+            Assert.AreEqual(expected8000, mapper.ReadByte(0x8000));
+            Assert.AreEqual(expectedC000, mapper.ReadByte(0xC000));
         }
 
         [TestMethod]
@@ -77,6 +107,22 @@ namespace ADNES.Tests.Cartridge.Mappers
 
             Assert.AreEqual(expected0, mapper.ReadByte(0x0000));
             Assert.AreEqual(expected1, mapper.ReadByte(0x1000));
+        }
+
+        [TestMethod]
+        [DataRow(0, 0, 1)]
+        [DataRow(2, 2, 3)]
+        [DataRow(3, 2, 3, DisplayName = "Low bit of the bank number is ignored")]
+        [DataRow(30, 30, 31)]
+        public void CHR8KMode_SwitchesBothBanksTogether(int bank, int expected0000, int expected1000)
+        {
+            var mapper = CreateMapper(prgBanks: 2, chr4KBanks: 32);
+
+            WriteRegister(mapper, Control, PRGFixedLast_CHR8K);
+            WriteRegister(mapper, CHRBank0, (byte)bank);
+
+            Assert.AreEqual(expected0000, mapper.ReadByte(0x0000));
+            Assert.AreEqual(expected1000, mapper.ReadByte(0x1000));
         }
 
         [TestMethod]
