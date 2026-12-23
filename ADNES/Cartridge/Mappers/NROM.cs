@@ -64,7 +64,7 @@ namespace ADNES.Cartridge.Mappers
 
             //Nothing is connected below PRG ROM
             if (offset < 0x8000)
-                return 0x0;
+                return ReadOpenBus(offset);
 
             //PRG ROM
             if (offset <= 0xFFFF)

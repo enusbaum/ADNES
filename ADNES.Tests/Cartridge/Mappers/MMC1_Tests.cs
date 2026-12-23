@@ -67,7 +67,7 @@ namespace ADNES.Tests.Cartridge.Mappers
         }
 
         [TestMethod]
-        public void PRGRAM_WhileDisabled_IgnoresWritesAndReads0()
+        public void PRGRAM_WhileDisabled_IgnoresWritesAndReadsOpenBus()
         {
             var mapper = CreateMapper(prgBanks: 2, chr4KBanks: 2);
             mapper.WriteByte(0x6000, 0x12);
@@ -75,7 +75,7 @@ namespace ADNES.Tests.Cartridge.Mappers
             //Bit 4 of the PRG register disables PRG RAM
             WriteRegister(mapper, PRGBank, 0x10);
             mapper.WriteByte(0x6000, 0x34);
-            Assert.AreEqual(0x00, mapper.ReadByte(0x6000));
+            Assert.AreEqual(0x60, mapper.ReadByte(0x6000));
 
             WriteRegister(mapper, PRGBank, 0x00);
             Assert.AreEqual(0x12, mapper.ReadByte(0x6000));

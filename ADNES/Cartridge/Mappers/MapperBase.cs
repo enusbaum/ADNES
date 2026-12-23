@@ -65,6 +65,16 @@ namespace ADNES.Cartridge.Mappers
                 RegisterWriteInterceptor(writeInterceptor, i);
         }
 
-
+        /// <summary>
+        ///     Value read from an address that has nothing connected to it
+        ///
+        ///     Nothing changes the data bus, so the CPU reads the byte that is still on it. This is the last byte of the
+        ///     instruction, which is the upper half of the address.
+        ///
+        ///     More Info: https://www.nesdev.org/wiki/Open_bus_behavior
+        /// </summary>
+        /// <param name="offset"></param>
+        /// <returns></returns>
+        protected static byte ReadOpenBus(int offset) => (byte)(offset >> 8);
     }
 }

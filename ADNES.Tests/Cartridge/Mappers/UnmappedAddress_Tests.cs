@@ -8,7 +8,10 @@ namespace ADNES.Tests.Cartridge.Mappers
     /// <summary>
     ///     Unit Tests for cartridge addresses that have nothing connected to them
     ///
-    ///     Games do access these, so they must be harmless: reads return 0 and writes are ignored
+    ///     Games do access these, so they must be harmless: writes are ignored, and reads return the byte that is still
+    ///     on the bus, which is the upper half of the address the CPU just read from the instruction
+    ///
+    ///     More Info: https://www.nesdev.org/wiki/Open_bus_behavior
     /// </summary>
     [TestClass]
     public class UnmappedAddress_Tests
@@ -32,13 +35,13 @@ namespace ADNES.Tests.Cartridge.Mappers
 
         [TestMethod]
         [DynamicData(nameof(UnmappedAddresses), DynamicDataSourceType.Method)]
-        public void WriteThenRead_IsIgnoredAndReturns0(int mapperNumber, int offset)
+        public void WriteThenRead_IsIgnoredAndReturnsOpenBus(int mapperNumber, int offset)
         {
             var mapper = CreateMapper(mapperNumber);
 
             mapper.WriteByte(offset, 0x5A);
 
-            Assert.AreEqual(0x00, mapper.ReadByte(offset));
+            Assert.AreEqual((byte)(offset >> 8), mapper.ReadByte(offset));
         }
     }
 }

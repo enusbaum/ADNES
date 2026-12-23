@@ -101,11 +101,11 @@ namespace ADNES.Cartridge.Mappers
 
             //Nothing is connected below PRG RAM
             if (offset < 0x6000)
-                return 0x0;
+                return ReadOpenBus(offset);
 
             // PRG RAM Bank == $6000-$7FFF
             if (offset <= 0x7FFF)
-                return _usePrgRam ? _prgRam[offset - 0x6000] : (byte)0x0;
+                return _usePrgRam ? _prgRam[offset - 0x6000] : ReadOpenBus(offset);
 
             // PRG Bank 0 == $8000-$BFFF
             // PRG Bank 1 == $C000-$FFFF
