@@ -167,7 +167,6 @@ namespace ADNES
             {
                 //Otherwise, mark it as an idle cycle and carry on
                 _cpuIdleCycles--;
-                _cpu.Instruction.Cycles = 1;
                 _cpu.Cycles++;
                 cpuTicks = 1;
             }

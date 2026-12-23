@@ -124,7 +124,6 @@ The running list. Check here first when a game misbehaves, add any new defect yo
 - Mappers throw on unmapped or disabled addresses, where hardware returns open bus and ignores writes: `$4020-$5FFF` on every mapper, `$6000-$7FFF` on NROM and CNROM, and `$6000-$7FFF` on MMC1 until the game enables PRG RAM.
 
 **Timing**
-- `Emulator.Run` sets `_cpu.Instruction.Cycles = 1` while idling for DMA. This corrupts the shared table: after the first DMA, the opcode that triggered it (normally `$8D`, STA absolute) costs 1 cycle instead of 4 for the rest of the run.
 - Taken-branch and page-crossing cycles are added to `Cycles` but not to `Tick()`'s return value, so the PPU never receives them. NMI entry costs 0 cycles instead of 7.
 - Scanlines are 342 dots instead of 341 because `_currentCycle` wraps to -1.
 
