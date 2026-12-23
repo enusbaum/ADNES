@@ -106,7 +106,7 @@ Assert.AreEqual(2u, cpu.Cycles);              // then registers and flags
 
 `NROM` mirrors a program of up to 16KB at `$8000` and `$C000`, and `Reset()` falls back to `PC = $C000` when the reset vector is 0. NROM also allows writes to PRG ROM, which tests use to set vectors such as `$FFFE`; keep both behaviors.
 
-Stores, transfers, SBC, PLP, RTI, SEC/SED/SEI and all undocumented opcodes are untested. Every bug fix gets tests that failed before the fix. No ROMs are in the repo; build iNES images in code with `TestRom`. To test timing or CPU/PPU interaction, use `Emulator.PowerOn()` and `Step()`, which run the machine without the background task.
+Stores, transfers, SBC, PLP, SEC/SED/SEI and all undocumented opcodes have no unit tests. Every bug fix gets tests that failed before the fix. No ROMs are in the repo; build iNES images in code with `TestRom`. To test timing or CPU/PPU interaction, use `Emulator.PowerOn()` and `Step()`, which run the machine without the background task.
 
 ## Conventions
 
@@ -120,5 +120,18 @@ Stores, transfers, SBC, PLP, RTI, SEC/SED/SEI and all undocumented opcodes are u
 
 The running list. Check here first when a game misbehaves, add any new defect you find, and delete each entry in the commit that fixes it.
 
+**Games fail to run**
+- `$2007` access uses the VRAM address unmasked, so an address of `$4000` or higher, including one reached by auto-increment, throws. Hardware wraps it to 14 bits.
+- Indexed addressing past `$FFFF` throws instead of wrapping to `$0000`. Only a base of exactly `$FFFF` indexed by Y is handled, and that fails when Y is 0.
+
 **Timing**
+- Enabling NMI in `$2000` while the vblank flag is already set should raise an NMI immediately. The PPU only checks at the start of vblank.
 - Branches detect a page crossing by comparing the target with the branch's own address instead of the address of the next instruction, so a branch near the end of a page can miss or gain a cycle.
+- Undocumented opcodes with wrong cycle counts, per the `nestest` reference trace: NOP `$04 $44 $64` (should be 3), NOP `$14 $34 $54 $74 $D4 $F4` (4), SAX `$97` (4), LAX `$B7` (4), DCP `$CF` (6). NOP `$1C $3C $5C $7C $DC $FC` and LAX `$B3` lack the page-crossing cycle.
+
+**Rendering**
+- The first write to `$2006` changes the active VRAM address (`v`) right away. It should only change `t` until the second write.
+- Nothing is drawn while rendering is disabled, so the previous picture stays in `FrameBuffer`. Hardware shows the backdrop color.
+
+**Lifecycle**
+- `Start()` while already running, or right after `Stop()` before the loop has ended, runs two emulation loops at once on the same components.
