@@ -66,6 +66,16 @@ namespace ADNES.CPU
         public bool NMI { get; set; }
 
         /// <summary>
+        ///     Set for as long as something is requesting an interrupt (IRQ), which the CPU can ignore unlike an NMI
+        /// </summary>
+        public bool IRQ { get; set; }
+
+        /// <summary>
+        ///     Whether IRQs were disabled when the CPU last checked for them, which it does near the end of each instruction
+        /// </summary>
+        private bool _isIRQDisabled = true;
+
+        /// <summary>
         ///     Stack Base Offset
         /// </summary>
         public const ushort STACK_BASE = 0x100;
@@ -382,33 +392,55 @@ namespace ADNES.CPU
         /// <summary>
         ///     Ticks the CPU one instruction
         /// </summary>
-        /// <returns>Cycles elapsed, including any extra cycles for branches, page crossing and NMI</returns>
+        /// <returns>Cycles elapsed, including any extra cycles for branches, page crossing and interrupts</returns>
         public int Tick()
         {
             var startCycles = Cycles;
 
-            //Check for NMI Interrupt
+            //Check for Interrupts
             if (NMI)
             {
-                Push((ushort)PC);
-                Push(Status.ToByte());
-                PC = BitConverter.ToUInt16([CPUMemory.ReadByte(0xFFFA), CPUMemory.ReadByte(0xFFFB)], 0);
-                Status.InterruptDisable = true;
                 NMI = false;
-                Cycles += 7;
+                Interrupt(0xFFFA);
+            }
+            else if (IRQ && !_isIRQDisabled)
+            {
+                Interrupt(0xFFFE);
             }
 
             //Decode
             Instruction = _instructions[CPUMemory.ReadByte(PC)];
 
             //Execute
+            var wasIRQDisabled = Status.InterruptDisable;
             Instruction.OpCodeExecution.Invoke();
+
+            //These change the flag too late for the CPU to notice, so it only takes effect after the next instruction
+            //https://www.nesdev.org/wiki/CPU_interrupts#Delayed_IRQ_response_after_CLI,_SEI,_and_PLP
+            _isIRQDisabled = Instruction.Opcode is Opcode.CLI or Opcode.SEI or Opcode.PLP
+                ? wasIRQDisabled
+                : Status.InterruptDisable;
 
             //Increment the things
             PC = (PC + Instruction.Length) & 0xFFFF;
             Cycles += Instruction.Cycles;
 
             return (int)(Cycles - startCycles);
+        }
+
+        /// <summary>
+        ///     Saves where the CPU is and its flags on the stack, and continues at an interrupt handler
+        ///
+        ///     https://www.nesdev.org/wiki/CPU_interrupts
+        /// </summary>
+        /// <param name="vector">Address that contains the address of the handler</param>
+        private void Interrupt(int vector)
+        {
+            Push((ushort)PC);
+            Push(Status.ToByte());
+            Status.InterruptDisable = true;
+            PC = GetWord(vector);
+            Cycles += 7;
         }
 
         /// <summary>

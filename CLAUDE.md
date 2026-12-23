@@ -41,7 +41,7 @@ The NuGet package page uses `ADNES/nuget.md`; `README.md` is the GitHub document
 
 The CPU is instruction-stepped, not cycle-stepped. What keeps the two in sync within an instruction is `CPU.Memory.SynchronizePPU`, which `CPU/Memory.cs` invokes before it accesses a PPU register, OAM DMA or writes to the cartridge. `Machine` then runs the PPU up to the instruction's last cycle, which is when instructions access memory. Anything new that lets the CPU affect the PPU has to invoke it too. Moving the access by even one dot breaks the `ppu_vbl_nmi` test ROMs, all of which pass.
 
-NMI is the only interrupt; there is no IRQ line, which mappers such as MMC3 would need.
+`CPU.Core.IRQ` is the IRQ line. Nothing is connected to it yet; the APU and mappers such as MMC3 would be.
 
 Every `Start()` reloads the ROM and creates a new `Machine`. This is required: the PPU registers its handlers on the mapper with `Dictionary.Add`, so attaching a second PPU to the same mapper throws.
 
