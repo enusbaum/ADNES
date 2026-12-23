@@ -91,6 +91,8 @@ namespace ADNES.APU
         {
             _isOddCycle = !_isOddCycle;
 
+            _triangle.Tick();
+
             if (_isOddCycle)
             {
                 _pulse1.Tick();
@@ -103,17 +105,18 @@ namespace ADNES.APU
             {
                 _pulse1.TickQuarterFrame();
                 _pulse2.TickQuarterFrame();
+                _triangle.TickQuarterFrame();
             }
 
             if (_frameCounter.IsHalfFrame)
             {
                 _pulse1.TickHalfFrame();
                 _pulse2.TickHalfFrame();
-                _triangle.LengthCounter.Tick();
+                _triangle.TickHalfFrame();
                 _noise.LengthCounter.Tick();
             }
 
-            audioOutput?.Add(Mixer.Mix(_pulse1.Output, _pulse2.Output, triangle: 0, noise: 0, dmc: 0));
+            audioOutput?.Add(Mixer.Mix(_pulse1.Output, _pulse2.Output, _triangle.Output, noise: 0, dmc: 0));
         }
     }
 }

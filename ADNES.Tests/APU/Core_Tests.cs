@@ -109,6 +109,50 @@ namespace ADNES.Tests.APU
         }
 
         /// <summary>
+        ///     The triangle moves twice as often as the pulse channels, but its wave has 4 times as many steps. With the same
+        ///     period it therefore plays an octave lower, which is half the pitch.
+        /// </summary>
+        [TestMethod]
+        [DataRow(0x4000, 0xBF, 440, DisplayName = "Pulse 1")]
+        [DataRow(0x4004, 0xBF, 440, DisplayName = "Pulse 2")]
+        [DataRow(0x4008, 0xFF, 220, DisplayName = "Triangle")]
+        public void Note_IsPlayedAtTheRightPitch(int register, int control, int expected)
+        {
+            _apu.Write(Status, 0x0F);
+            _apu.Write(register, (byte)control);
+            _apu.Write(register + 2, 253);
+            _apu.Write(register + 3, 0x00);
+            Run(10_000);
+            _output.TakeSamples();
+
+            //One second
+            Run((int)(29780.5 * 60));
+            var samples = _output.TakeSamples();
+
+            var waves = samples.Zip(samples.Skip(1)).Count(pair => pair.First < 0 && pair.Second >= 0);
+            Assert.AreEqual(expected, waves, 1);
+        }
+
+        /// <summary>
+        ///     Games can end a note of the triangle more precisely, since this counter ticks twice as often and has more lengths
+        /// </summary>
+        [TestMethod]
+        public void Triangle_EndsWithLinearCounter()
+        {
+            _apu.Write(Status, 0x0F);
+            _apu.Write(0x4008, 0x04);
+            _apu.Write(0x400A, 253);
+            _apu.Write(0x400B, 0x01 << 3);
+
+            //It starts at the first quarter frame, which are about 7,500 cycles apart
+            Run(8_000);
+            Assert.IsTrue(ListenFor(28_000) > 1000);
+
+            Run(5_000);
+            Assert.IsTrue(ListenFor(20_000) < 10);
+        }
+
+        /// <summary>
         ///     The volume goes down by 1 at every quarter frame, so it takes 16 of them (4 video frames) to fade out completely
         /// </summary>
         [TestMethod]

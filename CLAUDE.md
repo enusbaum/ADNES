@@ -90,7 +90,7 @@ To add a mapper, extend `MapperBase`, implement `IMapper`, and add it to the swi
 
 `Core` decodes the registers and ticks once per CPU cycle, at the start of the cycle. `Channels/` has a class for each channel, which are built from the parts in `Units/`. `FrameCounter` is the clock that drives those parts.
 
-Only the pulse channels can be heard yet: the triangle and noise only keep track of how long their notes last, and the DMC isn't connected.
+The noise channel can't be heard yet, as it only keeps track of how long its notes last, and the DMC isn't connected.
 
 Every cycle, `Mixer` combines the outputs of the channels and `Output/AudioOutput` averages them into samples (48 kHz, 16-bit, mono). `Emulator` passes those on to the host right after each frame. ADNES never plays them itself, because that takes a different library on every operating system. Without an audio delegate, or in `Turbo`, there is no `AudioOutput` and the APU only does what games can notice.
 
