@@ -235,13 +235,13 @@ namespace ADNES.CPU
             _instructions[0x89] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = () => { } };
             _instructions[0xC2] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = () => { } };
             _instructions[0xE2] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = () => { } };
-            _instructions[0x0C] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 3, Cycles = 4, OpCodeExecution = () => { } };
-            _instructions[0x1C] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.AbsoluteX, PageBoundaryCheck = true, Length = 3, Cycles = 4, OpCodeExecution = NOPAbsoluteX };
-            _instructions[0x3C] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.AbsoluteX, PageBoundaryCheck = true, Length = 3, Cycles = 4, OpCodeExecution = NOPAbsoluteX };
-            _instructions[0x5C] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.AbsoluteX, PageBoundaryCheck = true, Length = 3, Cycles = 4, OpCodeExecution = NOPAbsoluteX };
-            _instructions[0x7C] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.AbsoluteX, PageBoundaryCheck = true, Length = 3, Cycles = 4, OpCodeExecution = NOPAbsoluteX };
-            _instructions[0xDC] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.AbsoluteX, PageBoundaryCheck = true, Length = 3, Cycles = 4, OpCodeExecution = NOPAbsoluteX };
-            _instructions[0xFC] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.AbsoluteX, PageBoundaryCheck = true, Length = 3, Cycles = 4, OpCodeExecution = NOPAbsoluteX };
+            _instructions[0x0C] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Absolute, PageBoundaryCheck = false, Length = 3, Cycles = 4, OpCodeExecution = NOPRead };
+            _instructions[0x1C] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.AbsoluteX, PageBoundaryCheck = true, Length = 3, Cycles = 4, OpCodeExecution = NOPRead };
+            _instructions[0x3C] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.AbsoluteX, PageBoundaryCheck = true, Length = 3, Cycles = 4, OpCodeExecution = NOPRead };
+            _instructions[0x5C] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.AbsoluteX, PageBoundaryCheck = true, Length = 3, Cycles = 4, OpCodeExecution = NOPRead };
+            _instructions[0x7C] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.AbsoluteX, PageBoundaryCheck = true, Length = 3, Cycles = 4, OpCodeExecution = NOPRead };
+            _instructions[0xDC] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.AbsoluteX, PageBoundaryCheck = true, Length = 3, Cycles = 4, OpCodeExecution = NOPRead };
+            _instructions[0xFC] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.AbsoluteX, PageBoundaryCheck = true, Length = 3, Cycles = 4, OpCodeExecution = NOPRead };
             _instructions[0x09] = new InstructionMetadata { Opcode = Opcode.ORA, AddressingMode = AddressingMode.Immediate, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = ORA };
             _instructions[0x05] = new InstructionMetadata { Opcode = Opcode.ORA, AddressingMode = AddressingMode.ZeroPage, PageBoundaryCheck = false, Length = 2, Cycles = 3, OpCodeExecution = ORA };
             _instructions[0x15] = new InstructionMetadata { Opcode = Opcode.ORA, AddressingMode = AddressingMode.ZeroPageX, PageBoundaryCheck = false, Length = 2, Cycles = 4, OpCodeExecution = ORA };
@@ -1141,12 +1141,12 @@ namespace ADNES.CPU
         }
 
         /// <summary>
-        ///     NOP (Absolute,X) - Undocumented Opcode
+        ///     NOP (Absolute and Absolute,X) - Undocumented Opcode
         ///
-        ///     Has no effect, but still resolves its address and takes an extra cycle if that crosses a page
+        ///     Reads the value at its address, but doesn't do anything with it
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        private void NOPAbsoluteX() => ResolveAddress();
+        private void NOPRead() => ReadOperand();
 
         /// <summary>
         ///     ORA - Logical Inclusive OR
@@ -1713,13 +1713,9 @@ namespace ADNES.CPU
                         CheckBoundary(GetOperandSByte() + nextInstruction, nextInstruction);
                     return  GetOperandSByte() + PC;
                 case AddressingMode.AbsoluteX:
-                    if (Instruction.PageBoundaryCheck)
-                        CheckBoundary(GetOperandWord() + X, GetOperandWord());
-                    return  GetOperandWord() + X;
+                    return IndexAddress(GetOperandWord(), X);
                 case AddressingMode.AbsoluteY:
-                    if (Instruction.PageBoundaryCheck)
-                        CheckBoundary(GetOperandWord() + Y, GetOperandWord());
-                    return GetOperandWord() + Y;
+                    return IndexAddress(GetOperandWord(), Y);
                 case AddressingMode.Indirect:
                     return GetWord(GetOperandWord());
                 case AddressingMode.IndexedIndirect:
@@ -1731,12 +1727,39 @@ namespace ADNES.CPU
                     }
                     return GetWord(address, true);
                 case AddressingMode.IndirectIndexed:
-                    if (Instruction.PageBoundaryCheck)
-                        CheckBoundary( GetWord(GetOperandByte(), true) + Y, GetWord(GetOperandByte(), true));
-                    return GetWord(GetOperandByte(), true) + Y;
+                    return IndexAddress(GetWord(GetOperandByte(), true), Y);
                 default:
                     throw new Exception("Unknown Addressing Mode");
             }
+        }
+
+        /// <summary>
+        ///     Adds an index register to an address
+        ///
+        ///     The CPU adds it to the lower byte first, and reads from that address while it's still working on the upper byte.
+        ///     Instructions that only read a value skip that step if the upper byte doesn't change (the index doesn't cross a
+        ///     page), which saves a cycle. The value isn't used, but registers such as PPUSTATUS react to being read.
+        ///
+        ///     https://www.nesdev.org/wiki/CPU_addressing_modes
+        /// </summary>
+        /// <param name="address">Address before it's indexed</param>
+        /// <param name="index">Value of the X or Y register</param>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        private int IndexAddress(int address, byte index)
+        {
+            var indexedAddress = address + index;
+            var crossesPage = indexedAddress >> 8 != address >> 8;
+
+            if (crossesPage || !Instruction.PageBoundaryCheck)
+            {
+                if (Instruction.PageBoundaryCheck)
+                    Cycles++;
+
+                CPUMemory.ReadByte((address & 0xFF00) | (indexedAddress & 0xFF));
+            }
+
+            return indexedAddress;
         }
 
         /// <summary>
@@ -1755,7 +1778,7 @@ namespace ADNES.CPU
             var baseAddress = Instruction.AddressingMode == AddressingMode.IndirectIndexed
                 ? GetWord(GetOperandByte(), true)
                 : GetOperandWord();
-            var address = baseAddress + index;
+            var address = IndexAddress(baseAddress, index);
 
             value &= (byte)((baseAddress >> 8) + 1);
 
