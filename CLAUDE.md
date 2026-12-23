@@ -125,9 +125,6 @@ The running list. Check here first when a game misbehaves, add any new defect yo
 
 **Timing**
 - Branches detect a page crossing by comparing the target with the branch's own address instead of the address of the next instruction, so a branch near the end of a page can miss or gain a cycle.
-- Scanlines are 342 dots instead of 341 because `_currentCycle` wraps to -1.
-
-**Rendering**
 
 **CPU and lifecycle**
 - BRK has `Length = 1`, so it lands one byte past its vector, and it pushes `PC` instead of `PC + 2`. `BRK_Tests` asserts the wrong landing address, so fix both together.

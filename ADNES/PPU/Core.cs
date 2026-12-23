@@ -481,7 +481,7 @@ namespace ADNES.PPU
                 {
                     _frameOrderToggle ^= 1;
                     _currentScanline = 0;
-                    _currentCycle = -1;
+                    _currentCycle = 0;
                     FrameReady = true;
                     return;
                 }
@@ -497,12 +497,12 @@ namespace ADNES.PPU
                 {
                     _frameOrderToggle ^= 1;
                     _currentScanline = 0;
-                    _currentCycle = -1;
+                    _currentCycle = 0;
                     FrameReady = true;
                 }
                 else // Not on last scanline
                 {
-                    _currentCycle = -1;
+                    _currentCycle = 0;
                     _currentScanline++;
                 }
             }
