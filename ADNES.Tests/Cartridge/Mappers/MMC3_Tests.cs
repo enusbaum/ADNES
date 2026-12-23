@@ -189,9 +189,9 @@ namespace ADNES.Tests.Cartridge.Mappers
             for (var i = 0; i < times; i++)
             {
                 _cycle += 100;
-                mapper.WatchPPUAddress(0x0FFF, _cycle);
+                mapper.WatchPPUAddress(0x0FFF, true, _cycle);
                 _cycle += cyclesAtLowerTable;
-                mapper.WatchPPUAddress(0x1000, _cycle);
+                mapper.WatchPPUAddress(0x1000, true, _cycle);
             }
         }
 
@@ -309,7 +309,7 @@ namespace ADNES.Tests.Cartridge.Mappers
         {
             var mapper = CreateMapper();
             StartCounter(mapper, 0);
-            mapper.WatchPPUAddress(0x1000, 0);
+            mapper.WatchPPUAddress(0x1000, true, 0);
             mapper.WriteByte(IRQDisable, 0);
             mapper.WriteByte(IRQEnable, 0);
 
@@ -326,7 +326,7 @@ namespace ADNES.Tests.Cartridge.Mappers
             ClockCounter(mapper);
 
             for (var i = 0; i < 5; i++)
-                mapper.WatchPPUAddress(0x1000, _cycle += 100);
+                mapper.WatchPPUAddress(0x1000, true, _cycle += 100);
 
             Assert.IsFalse(mapper.IRQ);
         }

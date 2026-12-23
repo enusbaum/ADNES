@@ -340,7 +340,7 @@ namespace ADNES.Tests
 
             public bool IRQ => mapper.IRQ;
 
-            public void WatchPPUAddress(int address, long cycle) => mapper.WatchPPUAddress(address, cycle);
+            public void WatchPPUAddress(int address, bool isRead, long cycle) => mapper.WatchPPUAddress(address, isRead, cycle);
 
             public byte ReadNametable(int address, byte[] vram) => mapper.ReadNametable(address, vram);
 

@@ -45,6 +45,7 @@ namespace ADNES.Tests.Cartridge
         [DataRow(2, typeof(UxROM))]
         [DataRow(3, typeof(CNROM))]
         [DataRow(4, typeof(MMC3))]
+        [DataRow(5, typeof(MMC5))]
         [DataRow(7, typeof(AxROM))]
         [DataRow(9, typeof(MMC2))]
         [DataRow(66, typeof(GxROM))]

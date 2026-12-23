@@ -40,7 +40,7 @@ The NuGet package page uses `ADNES/nuget.md`; `README.md` is the GitHub document
 3. Passes on an NMI to the CPU if the PPU's NMI signal turned on before the instruction's last cycle. If it turned on later, the next instruction runs first, as on hardware. The same goes for the APU's IRQ.
 4. Returns `true` if a frame was completed. `Emulator` then invokes the host's delegate and waits for as long as `FrameLimiter` says to hold the `EmulatorSpeed` frame rate.
 
-The CPU is instruction-stepped, not cycle-stepped. What keeps them in sync within an instruction is `CPU.Memory.Synchronize`, which `CPU/Memory.cs` invokes before it accesses an APU or PPU register, OAM DMA or writes to the cartridge. `Machine` then runs the APU and PPU up to the instruction's last cycle, which is when instructions access memory. Anything new that lets the CPU affect either has to invoke it too. Moving the access by even one dot breaks the `ppu_vbl_nmi` test ROMs, and by one cycle those of `apu_test`, all of which pass.
+The CPU is instruction-stepped, not cycle-stepped. What keeps them in sync within an instruction is `CPU.Memory.Synchronize`, which `CPU/Memory.cs` invokes before it accesses an APU or PPU register or OAM DMA, writes to the cartridge, or reads its registers at `$4020-$5FFF`. `Machine` then runs the APU and PPU up to the instruction's last cycle, which is when instructions access memory. Anything new that lets the CPU affect either has to invoke it too. Moving the access by even one dot breaks the `ppu_vbl_nmi` test ROMs, and by one cycle those of `apu_test`, all of which pass.
 
 `CPU.Core.IRQ` is the IRQ line, which stays set until the cause is acknowledged. The APU and the cartridge are connected to it.
 
@@ -78,17 +78,19 @@ The constructor builds a 256-entry `InstructionMetadata` table indexed by opcode
 A dot-based renderer: each `Tick()` advances one dot, derives scanline and cycle state flags, renders a pixel and fetches tile data. `_registerPPUADDR` and `_registerPPUSCROLL` are the `v` and `t` registers of the NESdev scrolling documentation, `_X` is fine X, and `_writeOrderToggle` is `w`.
 
 - `SpriteEvaluation` finds the sprites of the next scanline while the current one is drawn, sprite overflow bug included. `LoadSprites` then fetches their patterns into `Sprite`s, always 8 of them.
-- Some mappers work out what the PPU is doing from the addresses that it reads, so the order and timing of its reads matter, including those it has no use for. `ReadVRAM` reports each one to `IMapper.WatchPPUAddress`. Outside of rendering the address is `PPUADDR`.
+- Some mappers work out what the PPU is doing from the addresses that it reads, so the order and timing of its reads matter, including those it has no use for. `ReadVRAM` reports each one to `IMapper.WatchPPUAddress`. Outside of rendering the address is `PPUADDR`, and `isRead` is `false`.
 - `OpenBus` is the data bus behind the registers, where unconnected bits keep their last value until it fades. Every register access has to go through `WriteBus` or `ReadBus`.
 - Frame pixels are palette indices (`$00-$3F`), not colors, so the color emphasis bits of `PPUMASK` have no effect. `Helpers/ColorHelper` converts them to 32bpp BGRA and `Helpers/BitmapHelper` to a 24bpp BMP file.
 
 ### Cartridge and mappers (`Cartridge/`)
 
-`NESCartridge.LoadROM` parses the iNES header and selects the mapper: 0 NROM, 1 MMC1, 2 UxROM, 3 CNROM, 4 MMC3, 7 AxROM, 9 MMC2, 66 GxROM. Battery saves and the header's PRG RAM size are not acted on: every cartridge gets the 8KB of PRG RAM in `MapperBase`.
+`NESCartridge.LoadROM` parses the iNES header and selects the mapper: 0 NROM, 1 MMC1, 2 UxROM, 3 CNROM, 4 MMC3, 5 MMC5, 7 AxROM, 9 MMC2, 66 GxROM. Battery saves and the header's PRG RAM size are not acted on: every cartridge gets the 8KB of PRG RAM in `MapperBase`, except for the MMC5, which has 64KB of its own.
 
 `MapperBase` decodes the addresses, passes accesses of the PPU registers on to the interceptors, and keeps track of which bank is connected to each window of the address space. To add a mapper, extend it, override `WriteRegister`, and connect the banks that are selected with `SwitchPRG` and `SwitchCHR`. Then add it to the switch in `LoadROM`, and its number to `TestRom.Mappers`, which runs the tests of what mappers have in common. Mappers that interrupt the CPU override `IRQ`.
 
 MMC3 has revisions that contradict each other. Ours is the most common one, so these test ROMs fail: `5.MMC3_rev_A`, `6-MMC3_alt` and `6-MMC6`.
+
+MMC5 changes what the PPU reads while it draws. `MMC5ScanlineDetector` counts the 170 reads of each scanline to know which tile is next and whether it's a sprite, so a PPU that reads more, fewer or in another order breaks everything but the banks of PRG ROM. Its sound channels are left out on purpose: only the Famicom plays the sound of cartridges.
 
 Addresses with nothing connected return `ReadOpenBus(offset)` and ignore writes; games do touch them, so throwing there ends emulation.
 

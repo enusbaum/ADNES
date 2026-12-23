@@ -14,7 +14,15 @@ namespace ADNES.Tests.Cartridge.Mappers
     [TestClass]
     public class PRGRAM_Tests
     {
-        private static IMapper CreateMapper(int mapper) => new NESCartridge(TestRom.Build(mapper, prgBanks: 2, chrBanks: 1)).MemoryMapper;
+        private static IMapper CreateMapper(int mapperNumber)
+        {
+            var mapper = new NESCartridge(TestRom.Build(mapperNumber, prgBanks: 2, chrBanks: 1)).MemoryMapper;
+
+            //On the MMC5 it's write-protected at first, the others don't have these registers
+            mapper.WriteByte(0x5102, 2);
+            mapper.WriteByte(0x5103, 1);
+            return mapper;
+        }
 
         [TestMethod]
         [DynamicData(nameof(TestRom.Mappers), typeof(TestRom))]

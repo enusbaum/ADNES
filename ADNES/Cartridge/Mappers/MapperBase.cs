@@ -143,7 +143,7 @@ namespace ADNES.Cartridge.Mappers
 
         public virtual void WriteConsecutiveByte(int offset, byte data) => WriteByte(offset, data);
 
-        public virtual void WatchPPUAddress(int address, long cycle) { }
+        public virtual void WatchPPUAddress(int address, bool isRead, long cycle) { }
 
         public virtual byte ReadNametable(int address, byte[] vram) => vram[GetVRAMOffset(address)];
 

@@ -60,19 +60,32 @@ namespace ADNES.Tests.CPU
         }
 
         /// <summary>
-        ///     Reads of the cartridge don't affect the PPU, but writes can switch the bank it's drawing from
+        ///     Reads of ROM or RAM don't affect the PPU, but writes can switch the bank it's drawing from
         /// </summary>
         [TestMethod]
-        [DataRow(0x4020)]
         [DataRow(0x6000)]
         [DataRow(0x8000)]
         [DataRow(0xFFFF)]
-        public void Cartridge_IsConnectedFrom4020(int address)
+        public void Cartridge_IsConnected(int address)
         {
             Assert.AreEqual(RecordingMapper.ReadValue, _memory.ReadByte(address));
             _memory.WriteByte(address, 0x99);
 
             CollectionAssert.AreEqual(new[] { $"Read {address:X4}", "Synchronize", $"Write {address:X4} 99" }, _mapper.Log);
+        }
+
+        /// <summary>
+        ///     The MMC5 has registers here that tell where the PPU is, so it has to catch up before each read as well
+        /// </summary>
+        [TestMethod]
+        [DataRow(0x4020)]
+        [DataRow(0x5204)]
+        [DataRow(0x5FFF)]
+        public void CartridgeRegisters_SynchronizeBeforeReading(int address)
+        {
+            Assert.AreEqual(RecordingMapper.ReadValue, _memory.ReadByte(address));
+
+            CollectionAssert.AreEqual(new[] { "Synchronize", $"Read {address:X4}" }, _mapper.Log);
         }
 
         [TestMethod]

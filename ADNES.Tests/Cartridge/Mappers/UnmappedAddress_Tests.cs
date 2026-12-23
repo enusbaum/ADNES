@@ -23,7 +23,10 @@ namespace ADNES.Tests.Cartridge.Mappers
         {
             var mapper = CreateMapper(mapperNumber);
 
-            foreach (var offset in new[] { 0x4020, 0x5FFF })
+            //The MMC5 does have something there
+            var last = mapperNumber == 5 ? 0x4FFF : 0x5FFF;
+
+            foreach (var offset in new[] { 0x4020, last })
             {
                 mapper.WriteByte(offset, 0x5A);
 

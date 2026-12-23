@@ -35,7 +35,8 @@ namespace ADNES.Cartridge.Mappers
             SwitchBanks();
         }
 
-        public override void WatchPPUAddress(int address, long cycle) => _scanlineCounter.WatchPPUAddress(address, cycle);
+        public override void WatchPPUAddress(int address, bool isRead, long cycle) =>
+            _scanlineCounter.WatchPPUAddress(address, cycle);
 
         /// <summary>
         ///     There are four pairs of registers. The lowest bit of the address selects one of the two.

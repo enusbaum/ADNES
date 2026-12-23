@@ -66,6 +66,10 @@ namespace ADNES.CPU
             if (offset <= 0x401F)
                 return OpenBus;
 
+            //Mapper registers, which can tell what the PPU is doing
+            if (offset <= 0x5FFF)
+                Synchronize?.Invoke();
+
             //Cartridge space: PRG ROM, PRG RAM, and mapper registers
             return memoryMapper.ReadByte(offset);
         }

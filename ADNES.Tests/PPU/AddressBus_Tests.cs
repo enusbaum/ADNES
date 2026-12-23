@@ -16,9 +16,9 @@ namespace ADNES.Tests.PPU
     {
         private class RecordingCartridge() : MapperBase(new byte[0x8000], null, NametableMirroring.Vertical)
         {
-            public List<(long Cycle, int Address)> Log { get; } = [];
+            public List<(long Cycle, int Address, bool IsRead)> Log { get; } = [];
 
-            public override void WatchPPUAddress(int address, long cycle) => Log.Add((cycle, address));
+            public override void WatchPPUAddress(int address, bool isRead, long cycle) => Log.Add((cycle, address, isRead));
         }
 
         private readonly RecordingCartridge _cartridge = new();
@@ -61,6 +61,8 @@ namespace ADNES.Tests.PPU
 
             //The last two are at the nametable of the tile that the next scanline starts with
             CollectionAssert.AreEqual(new[] { 0x2002, 0x2002 }, Addresses[^2..]);
+
+            Assert.IsTrue(_cartridge.Log.All(entry => entry.IsRead));
         }
 
         [TestMethod]
@@ -74,6 +76,7 @@ namespace ADNES.Tests.PPU
             _screen.Write(TestScreen.PPUDATA, 0);
             _screen.Read(TestScreen.PPUDATA);
             CollectionAssert.AreEqual(new[] { 0x1234, 0x1235, 0x1236 }, Addresses, "Moves on after each access");
+            Assert.IsFalse(_cartridge.Log.Any(entry => entry.IsRead));
         }
 
         /// <summary>

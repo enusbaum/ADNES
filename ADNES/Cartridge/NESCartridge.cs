@@ -93,6 +93,7 @@ namespace ADNES.Cartridge
                 2 => new UxROM(_prgRom, _chrRom, _nametableMirroring),
                 3 => new CNROM(_prgRom, _chrRom, _nametableMirroring),
                 4 => new MMC3(_prgRom, _chrRom, _nametableMirroring),
+                5 => new MMC5(_prgRom, _chrRom, _nametableMirroring),
                 7 => new AxROM(_prgRom, _chrRom),
                 9 => new MMC2(_prgRom, _chrRom, _nametableMirroring),
                 66 => new GxROM(_prgRom, _chrRom, _nametableMirroring),

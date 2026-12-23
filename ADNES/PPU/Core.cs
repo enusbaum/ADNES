@@ -488,7 +488,7 @@ namespace ADNES.PPU
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private byte ReadVRAM(int address)
         {
-            _memoryMapper.WatchPPUAddress(address, Cycles);
+            _memoryMapper.WatchPPUAddress(address, isRead: true, Cycles);
             return PPUMemory.ReadByte(address);
         }
 
@@ -505,7 +505,7 @@ namespace ADNES.PPU
         private void ShowPPUADDR()
         {
             if (!IsRendering)
-                _memoryMapper.WatchPPUAddress(_registerPPUADDR & VRAMAddressMask, Cycles);
+                _memoryMapper.WatchPPUAddress(_registerPPUADDR & VRAMAddressMask, isRead: false, Cycles);
         }
 
         /// <summary>

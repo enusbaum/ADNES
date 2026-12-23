@@ -56,7 +56,8 @@ namespace ADNES.Cartridge.Mappers
         ///     The PPU doesn't tell cartridges which scanline it's at, but some can work it out from the addresses
         /// </summary>
         /// <param name="address">$0000-$3FFF</param>
+        /// <param name="isRead">Is the PPU reading the tiles of a frame? If not, it's PPUADDR that ended up on the bus.</param>
         /// <param name="cycle">PPU cycle that it happened in</param>
-        void WatchPPUAddress(int address, long cycle);
+        void WatchPPUAddress(int address, bool isRead, long cycle);
     }
 }
