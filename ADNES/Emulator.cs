@@ -65,9 +65,9 @@ namespace ADNES
         public long TotalPPUCycles => _machine?.PPUCycles ?? 0;
 
         /// <summary>
-        ///     Total Frames Rendered by the NES Emulator
+        ///     Total Frames Rendered since the Emulator was started
         /// </summary>
-        public long TotalFrames;
+        public long TotalFrames => _machine?.RenderedFrames ?? 0;
 
         /// <summary>
         ///     Height of Frames Rendered by the NES Emulator
@@ -208,7 +208,7 @@ namespace ADNES
                 if (machine.Step() && !stopToken.IsCancellationRequested)
                 {
                     processFrameDelegate(machine.FrameBuffer);
-                    TotalFrames++;
+                    machine.RenderedFrames++;
 
                     //Throttle our frame rate here to the desired rate (if required)
                     switch (emulatorSpeed)

@@ -31,6 +31,11 @@ namespace ADNES
         public long PPUCycles => _ppu.Cycles;
 
         /// <summary>
+        ///     Total Frames handed to the host since power-on, counted by the Emulator Task running this Machine
+        /// </summary>
+        public long RenderedFrames { get; set; }
+
+        /// <summary>
         ///     Raw 8bpp Bitmap data of the frame being rendered by the PPU
         /// </summary>
         public byte[] FrameBuffer => _ppu.FrameBuffer;

@@ -184,5 +184,81 @@ namespace ADNES.Tests
             Assert.AreEqual(0, _emulator.TotalCPUCycles);
             Assert.AreEqual(0, _emulator.TotalPPUCycles);
         }
+
+        [TestMethod]
+        public void TotalFrames_CountsRenderedFrames()
+        {
+            Assert.AreEqual(0, _emulator.TotalFrames);
+
+            _emulator.Start();
+            WaitForFrames(3);
+            _emulator.Stop();
+            Assert.IsTrue(_emulator.EmulatorTask.Wait(Timeout));
+
+            Assert.AreEqual(_frames, _emulator.TotalFrames);
+        }
+
+        [TestMethod]
+        public void TotalFrames_AfterRestart_CountsFromZero()
+        {
+            var restarted = false;
+            var totalAtFirstFrame = -1L;
+            _emulator = new Emulator(TestRom.BuildProgram(0x4C, 0x00, 0xC0), _ =>
+            {
+                if (Volatile.Read(ref restarted) && Interlocked.Read(ref totalAtFirstFrame) == -1)
+                    Interlocked.Exchange(ref totalAtFirstFrame, _emulator.TotalFrames);
+
+                Interlocked.Increment(ref _frames);
+            }, EmulatorSpeed.Turbo);
+            _emulator.Start();
+            WaitForFrames(3);
+            _emulator.Stop();
+            Assert.IsTrue(_emulator.EmulatorTask.Wait(Timeout));
+
+            Volatile.Write(ref restarted, true);
+            _emulator.Start();
+            WaitForFrames(1);
+
+            Assert.AreEqual(0, Interlocked.Read(ref totalAtFirstFrame));
+        }
+
+        [TestMethod]
+        public void TotalFrames_PreviousTaskFinishesFrameAfterRestart_IsNotCounted()
+        {
+            //Hold up the first frame of both runs, so the first run finishes its frame while the second is on its first
+            using var firstRunFrame = new ManualResetEventSlim();
+            using var secondRunFrame = new ManualResetEventSlim();
+            using var releaseFirstRun = new ManualResetEventSlim();
+            using var releaseSecondRun = new ManualResetEventSlim();
+            var calls = 0;
+            _emulator = new Emulator(TestRom.BuildProgram(0x4C, 0x00, 0xC0), _ =>
+            {
+                switch (Interlocked.Increment(ref calls))
+                {
+                    case 1:
+                        firstRunFrame.Set();
+                        releaseFirstRun.Wait(Timeout);
+                        break;
+                    case 2:
+                        secondRunFrame.Set();
+                        releaseSecondRun.Wait(Timeout);
+                        break;
+                }
+            }, EmulatorSpeed.Turbo);
+            _emulator.Start();
+            var previousTask = _emulator.EmulatorTask;
+            Assert.IsTrue(firstRunFrame.Wait(Timeout));
+            _emulator.Start();
+            Assert.IsTrue(secondRunFrame.Wait(Timeout));
+
+            releaseFirstRun.Set();
+            Assert.IsTrue(previousTask.Wait(Timeout), "The previous Emulator Task is still running");
+            var totalFrames = _emulator.TotalFrames;
+            _emulator.Stop();
+            releaseSecondRun.Set();
+            Assert.IsTrue(_emulator.EmulatorTask.Wait(Timeout));
+
+            Assert.AreEqual(0, totalFrames);
+        }
     }
 }
