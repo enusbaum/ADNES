@@ -35,11 +35,13 @@ The NuGet package page uses `ADNES/nuget.md`; `README.md` is the GitHub document
 `Emulator` is the host-facing API: it loads the ROM and runs the loop on a background task. `Machine` is the console: it owns the CPU and PPU and the timing between them. Each `Machine.Step()`:
 
 1. Runs one whole CPU instruction (`_cpu.Tick()`), or burns one idle cycle if an OAM DMA is in progress
-2. Ticks the PPU 3 times per CPU cycle returned
-3. Moves a pending NMI from the PPU to the CPU
+2. Runs the PPU until it has caught up, at 3 dots per CPU cycle
+3. Passes on an NMI to the CPU if the PPU's NMI signal turned on before the instruction's last cycle. If it turned on later, the next instruction runs first, as on hardware.
 4. Returns `true` if a frame was completed. `Emulator` then invokes the host's delegate and sleeps to hold the `EmulatorSpeed` frame rate.
 
-The CPU is instruction-stepped, not cycle-stepped, so the PPU catches up after each instruction. NMI is the only interrupt; there is no IRQ line, which mappers such as MMC3 would need.
+The CPU is instruction-stepped, not cycle-stepped. What keeps the two in sync within an instruction is `CPU.Memory.SynchronizePPU`, which `CPU/Memory.cs` invokes before it accesses a PPU register, OAM DMA or writes to the cartridge. `Machine` then runs the PPU up to the instruction's last cycle, which is when instructions access memory. Anything new that lets the CPU affect the PPU has to invoke it too. Moving the access by even one dot breaks the `ppu_vbl_nmi` test ROMs.
+
+NMI is the only interrupt; there is no IRQ line, which mappers such as MMC3 would need.
 
 Every `Start()` reloads the ROM and creates a new `Machine`. This is required: the PPU registers its handlers on the mapper with `Dictionary.Add`, so attaching a second PPU to the same mapper throws.
 
@@ -124,8 +126,7 @@ Stores, transfers, SBC, PLP, SEC/SED/SEI and the undocumented opcodes missing fr
 The running list. Check here first when a game misbehaves, add any new defect you find, and delete each entry in the commit that fixes it. Names in parentheses are the test ROMs that show the defect, from https://github.com/christopherpow/nes-test-roms.
 
 **Timing**
-- An NMI raised by enabling it during vblank is taken right after the instruction that enabled it. Hardware runs one more instruction first. (`ppu_vbl_nmi` 04)
-- The PPU only catches up after each whole CPU instruction, so reading `$2002` or writing `$2000`/`$2001` within a few cycles of vblank starting or ending sees the wrong state. Fixing this means ticking the PPU on every CPU memory access. (`ppu_vbl_nmi` 02, 03, 05, 06, 08, probably 10, and `vbl_clear_time`)
+- The PPU decides one dot too late whether to skip the last dot of an odd frame. (`ppu_vbl_nmi` 10)
 
 **Host API**
 - `EmulatorSpeed.Normal` runs at about 54 fps instead of 60 (measured on macOS). `Emulator.Run` waits for a rounded-up 17 ms, and restarting the stopwatch after each wait discards the time `Task.Delay` overshot instead of making it up on the next frame. `Half` uses the same method.

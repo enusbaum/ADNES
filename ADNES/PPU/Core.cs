@@ -91,9 +91,19 @@ namespace ADNES.PPU
         public long Cycles;
 
         /// <summary>
-        ///     Signals if an NMI has occured
+        ///     Set when PPUSTATUS is read right before the Vertical Blank flag would be, which keeps it from being set
         /// </summary>
-        public bool NMI;
+        private bool _suppressVerticalBlank;
+
+        /// <summary>
+        ///     NMI signal to the CPU, which is on for as long as NMI is enabled and the Vertical Blank flag is set
+        ///
+        ///     The CPU takes an NMI each time this turns on
+        ///
+        ///     https://wiki.nesdev.com/w/index.php/NMI
+        /// </summary>
+        public bool NMI => _registerPPUSTATUS.IsFlagSet(PPUStatusFlags.VerticalBlankStarted) &&
+                           _registerPPUCTRL.IsFlagSet(PPUCtrlFlags.NMIEnabled);
 
         /// <summary>
         ///     PPU Memory Space
@@ -125,11 +135,6 @@ namespace ADNES.PPU
             {
                 UpdatePPUSTATUSRegister(value);
 
-                //Enabling NMI while the Vertical Blank flag is still set signals one immediately
-                if (!_registerPPUCTRL.IsFlagSet(PPUCtrlFlags.NMIEnabled) && value.IsFlagSet(PPUCtrlFlags.NMIEnabled) &&
-                    _registerPPUSTATUS.IsFlagSet(PPUStatusFlags.VerticalBlankStarted))
-                    NMI = true;
-
                 //Update Register
                 _registerPPUCTRL = value;
 
@@ -151,6 +156,12 @@ namespace ADNES.PPU
                 var output = _registerPPUSTATUS;
                 _registerPPUSTATUS = _registerPPUSTATUS.RemoveFlag(PPUStatusFlags.VerticalBlankStarted);
                 _writeOrderToggle = 0;
+
+                //The flag is set on the next cycle, but reading it now prevents that
+                //https://wiki.nesdev.com/w/index.php/PPU_frame_timing#VBL_Flag_Timing
+                if (_currentScanline == 241 && _currentCycle == 0)
+                    _suppressVerticalBlank = true;
+
                 return output;
 
             }, 0x2002);
@@ -290,6 +301,7 @@ namespace ADNES.PPU
             _registerPPUADDR = 0;
             _registerPPUSCROLL = 0;
             _registerPPUDATABuffer = 0;
+            _suppressVerticalBlank = false;
 
             //Set Startup Status
             _registerPPUSTATUS |= PPUStatusFlags.VerticalBlankStarted;
@@ -483,11 +495,13 @@ namespace ADNES.PPU
         {
             Cycles++;
 
-            // Trigger an NMI at the start of _scanline 241 if VBLANK NMI's are enabled
-            if (_currentScanline == 241 && _currentCycle == 1)
+            // The Vertical Blank flag is set on cycle 1 of scanline 241, which we're about to move to
+            if (_currentScanline == 241 && _currentCycle == 0)
             {
-                _registerPPUSTATUS |= PPUStatusFlags.VerticalBlankStarted;
-                NMI = _registerPPUCTRL.IsFlagSet(PPUCtrlFlags.NMIEnabled);
+                if (!_suppressVerticalBlank)
+                    _registerPPUSTATUS |= PPUStatusFlags.VerticalBlankStarted;
+
+                _suppressVerticalBlank = false;
             }
 
             // Skip last cycle of prerender scanline on odd frames

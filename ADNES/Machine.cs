@@ -21,6 +21,36 @@ namespace ADNES
         private int _cpuIdleCycles;
 
         /// <summary>
+        ///     CPU startup state is always at 4 cycles
+        /// </summary>
+        private const int StartupCycles = 4;
+
+        /// <summary>
+        ///     CPU cycle that the PPU has caught up to
+        /// </summary>
+        private long _ppuCPUCycle = StartupCycles;
+
+        /// <summary>
+        ///     Number of PPU cycles already executed of the CPU cycle that's in progress
+        /// </summary>
+        private int _ppuCyclesIntoCPUCycle;
+
+        /// <summary>
+        ///     Set once the PPU has caught up to the last cycle of the CPU instruction that's in progress
+        /// </summary>
+        private bool _isLastCycle;
+
+        /// <summary>
+        ///     NMI signal of the PPU at the end of the previous CPU cycle, since the CPU only reacts to it turning on
+        /// </summary>
+        private bool _previousNMISignal;
+
+        /// <summary>
+        ///     Set when the NMI signal has turned on, but the CPU hasn't checked for it yet
+        /// </summary>
+        private bool _nmiDetected;
+
+        /// <summary>
         ///     Total CPU Cycles since power-on
         /// </summary>
         public long CPUCycles => _cpu.Cycles;
@@ -49,8 +79,8 @@ namespace ADNES
         {
             _ppu = new PPU.Core(memoryMapper, DMATransfer);
 
-            //CPU startup state is always at 4 cycles
-            _cpu = new Core(memoryMapper, controller) { Cycles = 4 };
+            _cpu = new Core(memoryMapper, controller) { Cycles = StartupCycles };
+            _cpu.CPUMemory.SynchronizePPU = SynchronizePPU;
         }
 
         /// <summary>
@@ -59,41 +89,91 @@ namespace ADNES
         /// <returns>TRUE if a frame was completed and is ready in the FrameBuffer</returns>
         public bool Step()
         {
-            int cpuTicks;
-
             //If we're not idling (DMA), tick the CPU
             if (_cpuIdleCycles == 0)
             {
-                cpuTicks = _cpu.Tick();
+                _cpu.Tick();
+
+                //Most instructions don't access the PPU, so it still has to catch up
+                if (!_isLastCycle)
+                    RunPPUToLastCycle(_cpu.Cycles - 1);
+
+                _isLastCycle = false;
             }
             else
             {
                 //Otherwise, mark it as an idle cycle and carry on
                 _cpuIdleCycles--;
                 _cpu.Cycles++;
-                cpuTicks = 1;
             }
 
-            //Count how many cycles that instruction took and
-            //execute that number of instruction * 3 for the PPU
-            //We do ceiling since it's ok for the PPU to overshoot at this point
-            for (var i = 0; i < cpuTicks * 3; i++)
-            {
-                _ppu.Tick();
-            }
-
-            //If the PPU has signaled NMI, reset its status and signal the CPU
-            if (_ppu.NMI)
-            {
-                _ppu.NMI = false;
-                _cpu.NMI = true;
-            }
+            RunPPU(_cpu.Cycles);
 
             //Check to see if there's a frame in the PPU Frame Buffer
             if (!_ppu.FrameReady) return false;
 
             _ppu.FrameReady = false;
             return true;
+        }
+
+        /// <summary>
+        ///     Lets the PPU catch up with the CPU in the middle of an instruction, right before it accesses the PPU
+        ///
+        ///     Instructions do so in their last cycle. We ignore the exceptions, which are those that read, modify and
+        ///     then write a value (such as INC) and do so over their last three cycles.
+        /// </summary>
+        private void SynchronizePPU()
+        {
+            if (_isLastCycle) return;
+
+            //By now the CPU has counted any extra cycles, but not yet the base cycles of the instruction
+            RunPPUToLastCycle(_cpu.Cycles + _cpu.Instruction.Cycles - 1);
+
+            //The access itself is after 2 of the 3 PPU cycles, which leaves one before the CPU looks at the NMI signal
+            _ppu.Tick();
+            _ppu.Tick();
+            _ppuCyclesIntoCPUCycle = 2;
+        }
+
+        /// <summary>
+        ///     Runs the PPU until the last cycle of the current CPU instruction, which is when the CPU checks for an NMI
+        ///
+        ///     An NMI that's signaled during the last cycle has to wait until after the next instruction
+        ///
+        ///     https://wiki.nesdev.com/w/index.php/CPU_interrupts#Detailed_interrupt_behavior
+        /// </summary>
+        /// <param name="lastCycle">CPU cycle that the last cycle of the instruction starts at</param>
+        private void RunPPUToLastCycle(long lastCycle)
+        {
+            RunPPU(lastCycle);
+            _isLastCycle = true;
+
+            if (!_nmiDetected) return;
+
+            _nmiDetected = false;
+            _cpu.NMI = true;
+        }
+
+        /// <summary>
+        ///     Runs the PPU until it has caught up to the given CPU cycle, at 3 PPU cycles for each
+        /// </summary>
+        /// <param name="cpuCycle"></param>
+        private void RunPPU(long cpuCycle)
+        {
+            while (_ppuCPUCycle < cpuCycle)
+            {
+                for (; _ppuCyclesIntoCPUCycle < 3; _ppuCyclesIntoCPUCycle++)
+                    _ppu.Tick();
+
+                _ppuCyclesIntoCPUCycle = 0;
+                _ppuCPUCycle++;
+
+                var nmiSignal = _ppu.NMI;
+                if (nmiSignal && !_previousNMISignal)
+                    _nmiDetected = true;
+
+                _previousNMISignal = nmiSignal;
+            }
         }
 
         /// <summary>

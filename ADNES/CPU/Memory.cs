@@ -18,6 +18,11 @@ namespace ADNES.CPU
         private readonly byte[] _internalRam = new byte[2048];
 
         /// <summary>
+        ///     Invoked before accessing anything that affects (or is affected by) the PPU, so it can catch up with the CPU
+        /// </summary>
+        public Action SynchronizePPU { get; set; }
+
+        /// <summary>
         ///     Reads a single byte from the specified offset in the memory address space
         /// </summary>
         /// <param name="offset"></param>
@@ -33,7 +38,10 @@ namespace ADNES.CPU
 
             //NES PPU Registers (Repeats every 8 bytes)
             if (offset <= 0x3FFF)
+            {
+                SynchronizePPU?.Invoke();
                 return memoryMapper.ReadByte(0x2000 + offset % 8);
+            }
 
             //NES APU & I/O Registers
             if (offset <= 0x4017)
@@ -78,6 +86,7 @@ namespace ADNES.CPU
             //NES PPU Registers (repeats every 8 bytes and OAM register)
             if (offset <= 0x3FFF)
             {
+                SynchronizePPU?.Invoke();
                 memoryMapper.WriteByte(0x2000 + (offset % 8), data);
                 return;
             }
@@ -85,6 +94,7 @@ namespace ADNES.CPU
             //OAM DMA
             if (offset == 0x4014)
             {
+                SynchronizePPU?.Invoke();
                 memoryMapper.WriteByte(offset, data);
                 return;
             }
@@ -105,9 +115,10 @@ namespace ADNES.CPU
             if (offset <= 0x401F)
                 return;
 
-            //Cartridge space: PRG ROM, PRG RAM, and mapper registers
+            //Cartridge space: PRG ROM, PRG RAM, and mapper registers, which can switch the CHR bank or nametable mirroring
             if (offset is >= 0x4020 and <= 0xFFFF)
             {
+                SynchronizePPU?.Invoke();
                 memoryMapper.WriteByte(offset, data);
                 return;
             }

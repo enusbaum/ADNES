@@ -20,6 +20,7 @@ namespace ADNES.Tests.PPU
         private const int PPUSTATUS = 0x2002;
         private const byte IncrementBy32 = 0x04;
         private const byte NMIEnabled = 0x80;
+        private const byte VBlankStarted = 0x80;
         private const byte ShowBackground = 0x08;
         private const byte ShowBackgroundInLeftMost = 0x02;
         private const byte ShowSprites = 0x10;
@@ -70,9 +71,73 @@ namespace ADNES.Tests.PPU
                 ppu.Tick();
             Assert.IsFalse(ppu.NMI);
 
-            for (var i = 0; i < 3; i++)
+            ppu.Tick();
+            Assert.IsTrue(ppu.NMI);
+        }
+
+        /// <summary>
+        ///     The flag is set on the second dot of scanline 241 and cleared on the second dot of scanline 261
+        ///
+        ///     https://wiki.nesdev.com/w/index.php/PPU_frame_timing#VBL_Flag_Timing
+        /// </summary>
+        [TestMethod]
+        [DataRow(241 * 341, false, DisplayName = "Scanline 241, dot 0")]
+        [DataRow(241 * 341 + 1, true, DisplayName = "Scanline 241, dot 1")]
+        [DataRow(261 * 341, true, DisplayName = "Scanline 261, dot 0")]
+        [DataRow(261 * 341 + 1, false, DisplayName = "Scanline 261, dot 1")]
+        public void VBlankFlag_IsSetBetweenScanlines241And261(int dots, bool expectedFlag)
+        {
+            var mapper = new NROM(new byte[1], null);
+            var ppu = new Core(mapper, (oam, _, _) => oam);
+            RunFrame(ppu);
+
+            for (var i = 0; i < dots; i++)
+                ppu.Tick();
+
+            Assert.AreEqual(expectedFlag, (mapper.ReadByte(PPUSTATUS) & VBlankStarted) != 0);
+        }
+
+        /// <summary>
+        ///     Reading PPUSTATUS right before the flag is set keeps it from being set for the rest of that frame
+        /// </summary>
+        [TestMethod]
+        public void PPUSTATUS_ReadOneDotBeforeVBlank_SuppressesFlagAndNMIForThatFrame()
+        {
+            var mapper = new NROM(new byte[1], null);
+            var ppu = new Core(mapper, (oam, _, _) => oam);
+            RunFrame(ppu);
+            mapper.WriteByte(PPUCTRL, NMIEnabled);
+            for (var i = 0; i < 241 * 341; i++)
+                ppu.Tick();
+
+            Assert.AreEqual(0, mapper.ReadByte(PPUSTATUS) & VBlankStarted);
+
+            for (var i = 0; i < 341; i++)
+            {
+                ppu.Tick();
+                Assert.IsFalse(ppu.NMI);
+            }
+            Assert.AreEqual(0, mapper.ReadByte(PPUSTATUS) & VBlankStarted);
+
+            //The next frame isn't affected
+            RunFrame(ppu);
+            for (var i = 0; i < 241 * 341 + 1; i++)
                 ppu.Tick();
             Assert.IsTrue(ppu.NMI);
+        }
+
+        [TestMethod]
+        public void NMI_PPUSTATUSRead_EndsSignal()
+        {
+            var mapper = new NROM(new byte[1], null);
+            var ppu = new Core(mapper, (oam, _, _) => oam);
+            RunToVBlank(ppu);
+            mapper.WriteByte(PPUCTRL, NMIEnabled);
+            Assert.IsTrue(ppu.NMI);
+
+            mapper.ReadByte(PPUSTATUS);
+
+            Assert.IsFalse(ppu.NMI);
         }
 
         [TestMethod]
@@ -89,19 +154,16 @@ namespace ADNES.Tests.PPU
         }
 
         [TestMethod]
-        public void NMI_ToggledDuringVBlank_SignalsAgain()
+        public void NMI_DisabledDuringVBlank_EndsSignal()
         {
             var mapper = new NROM(new byte[1], null);
             var ppu = new Core(mapper, (oam, _, _) => oam);
             RunToVBlank(ppu);
             mapper.WriteByte(PPUCTRL, NMIEnabled);
-            ppu.NMI = false;
-
-            //Still enabled, so there's no new signal
-            mapper.WriteByte(PPUCTRL, NMIEnabled);
-            Assert.IsFalse(ppu.NMI);
 
             mapper.WriteByte(PPUCTRL, 0);
+            Assert.IsFalse(ppu.NMI);
+
             mapper.WriteByte(PPUCTRL, NMIEnabled);
             Assert.IsTrue(ppu.NMI);
         }
