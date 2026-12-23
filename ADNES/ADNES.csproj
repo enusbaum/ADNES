@@ -17,7 +17,7 @@
 
 		<!-- NuGet settings -->
 		<PackageId>ADNES</PackageId>
-		<PackageVersion>1.0.7</PackageVersion>
+		<PackageVersion>1.1.0</PackageVersion>
 		<PackageTags>nes nintendo famicom emulator emulation nes-emulator console game retro retrogaming 6502 rom ines</PackageTags>
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<PackageProjectUrl>https://github.com/enusbaum/ADNES</PackageProjectUrl>
