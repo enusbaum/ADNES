@@ -422,7 +422,7 @@ namespace ADNES.CPU
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private void ADC()
         {
-            var value = Instruction.AddressingMode == AddressingMode.Immediate ? GetOperandByte() : CPUMemory.ReadByte(ResolveAddress());
+            var value = ReadOperand();
 
             unchecked
             {
@@ -473,7 +473,7 @@ namespace ADNES.CPU
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private void AND()
         {
-            A &= Instruction.AddressingMode == AddressingMode.Immediate ? GetOperandByte() : CPUMemory.ReadByte(ResolveAddress());
+            A &= ReadOperand();
             Status.Negative = A.IsNegative();
             Status.Zero = A == 0;
         }
@@ -608,7 +608,7 @@ namespace ADNES.CPU
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private void BIT()
         {
-            var value = CPUMemory.ReadByte(ResolveAddress());
+            var value = ReadOperand();
 
             Status.Negative = value.IsNegative();
             Status.Overflow = (value & (1 << 6)) != 0;
@@ -769,7 +769,7 @@ namespace ADNES.CPU
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private void CMP()
         {
-            var value = Instruction.AddressingMode == AddressingMode.Immediate ? GetOperandByte() : CPUMemory.ReadByte(ResolveAddress());
+            var value = ReadOperand();
 
             Status.Carry = (A >= value);
             Status.Zero = (A == value);
@@ -789,7 +789,7 @@ namespace ADNES.CPU
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private void CPX()
         {
-            var value = Instruction.AddressingMode == AddressingMode.Immediate ? GetOperandByte() : CPUMemory.ReadByte(ResolveAddress());
+            var value = ReadOperand();
 
             Status.Carry = X >= value;
             Status.Zero = X == value;
@@ -809,7 +809,7 @@ namespace ADNES.CPU
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private void CPY()
         {
-            var value = Instruction.AddressingMode == AddressingMode.Immediate ? GetOperandByte() : CPUMemory.ReadByte(ResolveAddress());
+            var value = ReadOperand();
 
             Status.Carry = Y >= value;
             Status.Zero = Y == value;
@@ -903,7 +903,7 @@ namespace ADNES.CPU
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private void EOR()
         {
-            A ^= Instruction.AddressingMode == AddressingMode.Immediate ? GetOperandByte() : CPUMemory.ReadByte(ResolveAddress());
+            A ^= ReadOperand();
             Status.Zero = A == 0;
             Status.Negative = A.IsNegative();
         }
@@ -1026,7 +1026,7 @@ namespace ADNES.CPU
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private void LAS()
         {
-            SP &= CPUMemory.ReadByte(ResolveAddress());
+            SP &= ReadOperand();
             A = SP;
             X = SP;
             Status.Zero = A == 0;
@@ -1057,7 +1057,7 @@ namespace ADNES.CPU
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private void LDA()
         {
-            A = Instruction.AddressingMode == AddressingMode.Immediate ? GetOperandByte() : CPUMemory.ReadByte(ResolveAddress());
+            A = ReadOperand();
 
             Status.Zero = A == 0;
             Status.Negative = A.IsNegative();
@@ -1073,7 +1073,7 @@ namespace ADNES.CPU
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private void LDX()
         {
-            X = Instruction.AddressingMode == AddressingMode.Immediate ? GetOperandByte() : CPUMemory.ReadByte(ResolveAddress());
+            X = ReadOperand();
 
             Status.Zero = X == 0;
             Status.Negative = X.IsNegative();
@@ -1089,7 +1089,7 @@ namespace ADNES.CPU
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private void LDY()
         {
-            Y = Instruction.AddressingMode == AddressingMode.Immediate ? GetOperandByte() : CPUMemory.ReadByte(ResolveAddress());
+            Y = ReadOperand();
 
             Status.Zero = (Y == 0);
             Status.Negative = Y.IsNegative();
@@ -1157,7 +1157,7 @@ namespace ADNES.CPU
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private void ORA()
         {
-            A |= Instruction.AddressingMode == AddressingMode.Immediate ? GetOperandByte() : CPUMemory.ReadByte(ResolveAddress());
+            A |= ReadOperand();
             Status.Negative = A.IsNegative();
             Status.Zero = A == 0;
         }
@@ -1349,7 +1349,7 @@ namespace ADNES.CPU
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private void SBC()
         {
-            var value = Instruction.AddressingMode == AddressingMode.Immediate ? GetOperandByte() : CPUMemory.ReadByte(ResolveAddress());
+            var value = ReadOperand();
 
             unchecked
             {
@@ -1627,6 +1627,14 @@ namespace ADNES.CPU
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private ushort PopWord() => BitConverter.ToUInt16(new[] {PopByte(), PopByte()}, 0);
+
+        /// <summary>
+        ///     Reads the value that an instruction works with, which is either in memory or part of the instruction itself
+        ///     (Immediate)
+        /// </summary>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        private byte ReadOperand() => CPUMemory.ReadByte(ResolveAddress());
 
         /// <summary>
         ///     Helper method to get the byte operand for an opcode
