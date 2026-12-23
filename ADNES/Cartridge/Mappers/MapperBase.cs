@@ -166,7 +166,7 @@ namespace ADNES.Cartridge.Mappers
         /// </summary>
         /// <param name="offset"></param>
         /// <returns></returns>
-        private byte ReadCHR(int offset) => _chr[_chrOffsets[offset / ChrWindowSize] + offset % ChrWindowSize];
+        protected virtual byte ReadCHR(int offset) => _chr[_chrOffsets[offset / ChrWindowSize] + offset % ChrWindowSize];
 
         /// <summary>
         ///     Writes to $0000-$1FFF, which CHR ROM ignores

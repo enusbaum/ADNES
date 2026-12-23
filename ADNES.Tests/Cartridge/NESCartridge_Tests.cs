@@ -46,6 +46,7 @@ namespace ADNES.Tests.Cartridge
         [DataRow(3, typeof(CNROM))]
         [DataRow(4, typeof(MMC3))]
         [DataRow(7, typeof(AxROM))]
+        [DataRow(9, typeof(MMC2))]
         [DataRow(66, typeof(GxROM))]
         public void LoadROM_SelectsMapper(int mapper, Type expected) =>
             Assert.IsInstanceOfType(new NESCartridge(TestRom.Build(mapper, prgBanks: 1, chrBanks: 1)).MemoryMapper, expected);
@@ -86,6 +87,8 @@ namespace ADNES.Tests.Cartridge
         [DataRow(4, 0x01, nameof(NametableMirroring.Vertical))]
         [DataRow(4, 0x08, nameof(NametableMirroring.FourScreen))]
         [DataRow(4, 0x09, nameof(NametableMirroring.FourScreen), DisplayName = "Four screens, the other flag has no meaning then")]
+        [DataRow(9, 0x00, nameof(NametableMirroring.Horizontal))]
+        [DataRow(9, 0x01, nameof(NametableMirroring.Vertical))]
         [DataRow(66, 0x00, nameof(NametableMirroring.Horizontal))]
         [DataRow(66, 0x01, nameof(NametableMirroring.Vertical))]
         public void LoadROM_SelectsMirroring(int mapper, int flag, string expected)

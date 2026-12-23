@@ -94,6 +94,7 @@ namespace ADNES.Cartridge
                 3 => new CNROM(_prgRom, _chrRom, _nametableMirroring),
                 4 => new MMC3(_prgRom, _chrRom, _nametableMirroring),
                 7 => new AxROM(_prgRom, _chrRom),
+                9 => new MMC2(_prgRom, _chrRom, _nametableMirroring),
                 66 => new GxROM(_prgRom, _chrRom, _nametableMirroring),
                 _ => throw new Exception($"Unsupported Mapper: {mapperNumber}")
             };
