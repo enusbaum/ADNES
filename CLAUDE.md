@@ -57,7 +57,7 @@ This is the key design idea. The CPU and the PPU hold the same `IMapper` and cal
 
 PPU registers are **interceptors**: the `PPU.Core` constructor registers a delegate per address, and the mapper dispatches to it. The CPU and PPU therefore never reference each other. OAM DMA follows the same route: a write to `$4014` reaches the PPU's interceptor, which calls `Machine.DMATransfer`, which copies from CPU memory and queues 513 or 514 idle CPU cycles.
 
-`CPU/Memory.cs` handles `$4000-$4017` itself and forwards only `$4014`. `$4016` is controller 1; everything else in the range ignores writes and reads as open bus (`$40`), except `$4015`, which reads as 0.
+`CPU/Memory.cs` handles `$4000-$4017` itself and forwards only `$4014`. `$4016` is controller 1 (`$40` or `$41`, as its upper bits aren't connected); everything else in the range ignores writes and reads as open bus (`$40`), except `$4015`, which reads as 0.
 
 The mapper also owns `NametableMirroring`, which `PPU/Memory.cs` consults on every VRAM access because MMC1 changes it at runtime.
 
@@ -66,7 +66,9 @@ The mapper also owns `NametableMirroring`, which `PPU/Memory.cs` consults on eve
 The constructor builds a 256-entry `InstructionMetadata` table indexed by opcode byte, holding the addressing mode, length, base cycles and handler method. To add an opcode, add a table entry and a handler. Rules that are easy to miss:
 
 - `Tick()` adds `Length` to `PC` *after* the handler runs. Handlers that set an absolute `PC` (JMP, JSR, RTS, RTI, BRK) use `Length = 0`; branches keep `Length = 2` and rely on that addition.
-- `ResolveAddress()` has a side effect: it adds the page-crossing cycle when `PageBoundaryCheck` is true. Call it once per instruction in that case.
+- `ResolveAddress()` has side effects: it adds the page-crossing cycle when `PageBoundaryCheck` is true, and does the dummy read of indexed addressing, which PPU registers react to. Call it once per instruction. `ReadOperand()` does so for instructions that only read.
+- Read-modify-write instructions go through `ModifyMemory()`, which writes the original value back before the new one, as the CPU does. The new one goes through `WriteConsecutiveByte`, because MMC1 ignores a write in the cycle right after another.
+- All memory accesses of an instruction, dummy ones included, happen in its last cycle as far as the PPU is concerned.
 - `Instruction` is a reference into the shared table, not a copy. Writing to its `Cycles` or `Length` changes that opcode permanently.
 - Every opcode is implemented, documented or not, except the 12 that halt a real CPU. Those are `null` entries and throw `NullReferenceException`.
 
@@ -74,7 +76,9 @@ The constructor builds a 256-entry `InstructionMetadata` table indexed by opcode
 
 A dot-based renderer: each `Tick()` advances one dot, derives scanline and cycle state flags, renders a pixel and fetches tile data. `_registerPPUADDR` and `_registerPPUSCROLL` are the `v` and `t` registers of the NESdev scrolling documentation, `_X` is fine X, and `_writeOrderToggle` is `w`.
 
-Frame pixels are palette indices (`$00-$3F`), not colors. `Helpers/ColorHelper` converts them to 32bpp BGRA and `Helpers/BitmapHelper` to a 24bpp BMP file.
+- `SpriteEvaluation` finds the sprites of the next scanline while the current one is drawn, sprite overflow bug included. `LoadSprites` then fetches their patterns into `Sprite`s.
+- `OpenBus` is the data bus behind the registers, where unconnected bits keep their last value until it fades. Every register access has to go through `WriteBus` or `ReadBus`.
+- Frame pixels are palette indices (`$00-$3F`), not colors, so the color emphasis bits of `PPUMASK` have no effect. `Helpers/ColorHelper` converts them to 32bpp BGRA and `Helpers/BitmapHelper` to a 24bpp BMP file.
 
 ### Cartridge and mappers (`Cartridge/`)
 
@@ -111,18 +115,27 @@ Assert.AreEqual(2u, cpu.Cycles);              // then registers and flags
 
 `NROM` mirrors a program of up to 16KB at `$8000` and `$C000`, and `Reset()` falls back to `PC = $C000` when the reset vector is 0. ROM ignores writes, so a test that has to write to `$8000-$FFFF`, for example to set a vector such as `$FFFE`, uses `RAMCartridge` instead of `NROM`.
 
-Stores, transfers, SBC, PLP, SEC/SED/SEI and the undocumented opcodes missing from `UndocumentedOpcodes_Tests` have no unit tests beyond their cycle counts (`OpcodeCycles_Tests`). Every bug fix gets tests that failed before the fix. No ROMs are in the repo. The CPU matches the `nestest` trace exactly, including cycles; compare against it after changing the CPU. In unit tests, build iNES images in code with `TestRom`. To test timing or CPU/PPU interaction, step a `Machine` directly as `Machine_Tests` does.
+`UndocumentedOpcodes_Tests` covers the undocumented opcodes without a class of their own, `OpcodeCycles_Tests` the cycles of all of them and `BusAccess_Tests` the dummy reads and writes. Every bug fix gets tests that failed before the fix.
+
+- PPU tests use `TestScreen`, which draws frames without a CPU. Each palette entry's color is its own offset, so a pixel tells which entry drew it.
+- To test timing or CPU/PPU interaction, step a `Machine` directly as `Machine_Tests` does.
+- No ROMs are in the repo. Build iNES images in code with `TestRom`.
+
+After changing the CPU, compare it against two outside references. Both match, cycles included:
+
+- the `nestest` trace
+- `nes6502/v1` of https://github.com/SingleStepTests/65x02, except for the 12 opcodes that halt the CPU, `$8B` and `$AB` (which vary between consoles), and dummy reads of program code
 
 ## Conventions
 
 - `Core` exists in the `CPU`, `PPU` and `APU` namespaces, and `Memory` in `CPU` and `PPU`. In `Machine.cs`, bare `Core` is the CPU.
 - Everything is `internal` except the host-facing API: `Emulator`, its enums, the controller types and `Helpers`.
 - XML doc comments explain the hardware behavior and link the relevant NESdev wiki page.
-- Opcode handlers are marked `AggressiveOptimization` and small per-dot PPU helpers `AggressiveInlining`. `GetWord` (CPU) and `GetSpritePatternPixel` (PPU) still allocate a small array per call, so look there first when profiling.
+- Opcode handlers are marked `AggressiveOptimization` and small per-dot PPU helpers `AggressiveInlining`. `GetWord` and `PopWord` (CPU) allocate a small array per call, so look there first when profiling.
 - `.cs` files start with a UTF-8 BOM.
 
 ## Known defects
 
 The running list. Check here first when a game misbehaves, add any new defect you find, and delete each entry in the commit that fixes it. Names in parentheses are the test ROMs that show the defect, from https://github.com/christopherpow/nes-test-roms.
 
-None at the moment.
+- Instructions of one byte don't do their dummy read of the next byte, so code that runs inside the PPU registers misbehaves (`test_cpu_exec_space_ppuio`). No game is known to do this.
