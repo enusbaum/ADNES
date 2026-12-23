@@ -120,9 +120,6 @@ Stores, transfers, SBC, PLP, SEC/SED/SEI and all undocumented opcodes have no un
 
 The running list. Check here first when a game misbehaves, add any new defect you find, and delete each entry in the commit that fixes it.
 
-**Games fail to run**
-- Indexed addressing past `$FFFF` throws instead of wrapping to `$0000`. Only a base of exactly `$FFFF` indexed by Y is handled, and that fails when Y is 0.
-
 **Timing**
 - Enabling NMI in `$2000` while the vblank flag is already set should raise an NMI immediately. The PPU only checks at the start of vblank.
 - Branches detect a page crossing by comparing the target with the branch's own address instead of the address of the next instruction, so a branch near the end of a page can miss or gain a cycle.

@@ -392,7 +392,7 @@ namespace ADNES.CPU
             Instruction.OpCodeExecution.Invoke();
 
             //Increment the things
-            PC += Instruction.Length;
+            PC = (PC + Instruction.Length) & 0xFFFF;
             Cycles += Instruction.Cycles;
 
             return (int)(Cycles - startCycles);
@@ -1505,6 +1505,8 @@ namespace ADNES.CPU
 
         /// <summary>
         ///     Returns the address based on the specified Addressing Mode and the operand
+        ///
+        ///     Indexing can take this outside of $0000-$FFFF, which CPU Memory wraps back around
         /// </summary>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
@@ -1547,14 +1549,7 @@ namespace ADNES.CPU
                 case AddressingMode.AbsoluteY:
                     if (Instruction.PageBoundaryCheck)
                         CheckBoundary(GetOperandWord() + Y, GetOperandWord());
-
-                    var targetAbsoluteYOffset = GetOperandWord();
-
-                    //Check special case where 0xFFFF wraps back to 0x0000
-                    if (targetAbsoluteYOffset == 0xFFFF)
-                        return Y - 1;
-
-                    return targetAbsoluteYOffset + Y;
+                    return GetOperandWord() + Y;
                 case AddressingMode.Indirect:
                     return GetWord(GetOperandWord());
                 case AddressingMode.IndexedIndirect:
@@ -1568,15 +1563,7 @@ namespace ADNES.CPU
                 case AddressingMode.IndirectIndexed:
                     if (Instruction.PageBoundaryCheck)
                         CheckBoundary( GetWord(GetOperandByte(), true) + Y, GetWord(GetOperandByte(), true));
-
-                    var targetOffset = GetWord(GetOperandByte(), true);
-
-                    //Check special case where 0xFFFF wraps back to 0x0000
-                    if (targetOffset == 0xFFFF)
-                        return Y-1;
-
-                    return targetOffset + Y;
-                    
+                    return GetWord(GetOperandByte(), true) + Y;
                 default:
                     throw new Exception("Unknown Addressing Mode");
             }

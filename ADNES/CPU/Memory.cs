@@ -24,6 +24,9 @@ namespace ADNES.CPU
         /// <returns></returns>
         public byte ReadByte(int offset)
         {
+            //The address bus is 16 bits wide, so anything past the end wraps around
+            offset &= 0xFFFF;
+
             //2KB internal RAM (+ mirrors)
             if (offset < 0x2000) 
                 return _internalRam[offset % 0x800];
@@ -62,6 +65,9 @@ namespace ADNES.CPU
         /// <param name="data"></param>
         public void WriteByte(int offset, byte data)
         {
+            //The address bus is 16 bits wide, so anything past the end wraps around
+            offset &= 0xFFFF;
+
             //2KB internal RAM (+ mirrors)
             if (offset < 0x2000)
             {
