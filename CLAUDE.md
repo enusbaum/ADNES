@@ -135,5 +135,4 @@ The running list. Check here first when a game misbehaves, add any new defect yo
 
 **Host API**
 - `TotalFrames` keeps counting across `Start()` calls, while the README says it counts since the emulator was started, as the cycle counters do.
-- `TotalCPUCycles` and `TotalPPUCycles` throw `NullReferenceException` before the first `Start()`.
 - `EmulatorSpeed.Normal` runs at about 54 fps instead of 60 (measured on macOS). `Emulator.Run` waits for a rounded-up 17 ms, and restarting the stopwatch after each wait discards the time `Task.Delay` overshot instead of making it up on the next frame. `Half` uses the same method.

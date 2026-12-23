@@ -57,12 +57,12 @@ namespace ADNES
         /// <summary>
         ///     Total CPU Cycles since the Emulator was started
         /// </summary>
-        public long TotalCPUCycles => _machine.CPUCycles;
+        public long TotalCPUCycles => _machine?.CPUCycles ?? 0;
 
         /// <summary>
         ///     Total PPU Cycles since the Emulator was started
         /// </summary>
-        public long TotalPPUCycles => _machine.PPUCycles;
+        public long TotalPPUCycles => _machine?.PPUCycles ?? 0;
 
         /// <summary>
         ///     Total Frames Rendered by the NES Emulator

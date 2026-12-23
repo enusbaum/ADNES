@@ -177,5 +177,12 @@ namespace ADNES.Tests
             Assert.AreEqual(EmulatorState.Paused, _emulator.State);
             Assert.AreEqual(frames, _frames);
         }
+
+        [TestMethod]
+        public void TotalCycles_BeforeFirstStart_AreZero()
+        {
+            Assert.AreEqual(0, _emulator.TotalCPUCycles);
+            Assert.AreEqual(0, _emulator.TotalPPUCycles);
+        }
     }
 }
