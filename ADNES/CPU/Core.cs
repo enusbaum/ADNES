@@ -143,7 +143,7 @@ namespace ADNES.CPU
             _instructions[0xCC] = new InstructionMetadata { Opcode = Opcode.CPY, AddressingMode = AddressingMode.Absolute, PageBoundaryCheck = false, Length = 3, Cycles = 4, OpCodeExecution = CPY };
             _instructions[0xC3] = new InstructionMetadata { Opcode = Opcode.DCP, AddressingMode = AddressingMode.IndexedIndirect, PageBoundaryCheck = false, Length = 2, Cycles = 8, OpCodeExecution = DCP };
             _instructions[0xC7] = new InstructionMetadata { Opcode = Opcode.DCP, AddressingMode = AddressingMode.ZeroPage, PageBoundaryCheck = false, Length = 2, Cycles = 5, OpCodeExecution = DCP };
-            _instructions[0xCF] = new InstructionMetadata { Opcode = Opcode.DCP, AddressingMode = AddressingMode.Absolute, PageBoundaryCheck = false, Length = 3, Cycles = 8, OpCodeExecution = DCP };
+            _instructions[0xCF] = new InstructionMetadata { Opcode = Opcode.DCP, AddressingMode = AddressingMode.Absolute, PageBoundaryCheck = false, Length = 3, Cycles = 6, OpCodeExecution = DCP };
             _instructions[0xD3] = new InstructionMetadata { Opcode = Opcode.DCP, AddressingMode = AddressingMode.IndirectIndexed, PageBoundaryCheck = false, Length = 2, Cycles = 8, OpCodeExecution = DCP };
             _instructions[0xD7] = new InstructionMetadata { Opcode = Opcode.DCP, AddressingMode = AddressingMode.ZeroPageX, PageBoundaryCheck = false, Length = 2, Cycles = 6, OpCodeExecution = DCP };
             _instructions[0xDB] = new InstructionMetadata { Opcode = Opcode.DCP, AddressingMode = AddressingMode.AbsoluteY, PageBoundaryCheck = false, Length = 3, Cycles = 7, OpCodeExecution = DCP };
@@ -181,9 +181,9 @@ namespace ADNES.CPU
             _instructions[0xA3] = new InstructionMetadata { Opcode = Opcode.LAX, AddressingMode = AddressingMode.IndexedIndirect, PageBoundaryCheck = false, Length = 2, Cycles = 6, OpCodeExecution = LAX };
             _instructions[0xA7] = new InstructionMetadata { Opcode = Opcode.LAX, AddressingMode = AddressingMode.ZeroPage, PageBoundaryCheck = false, Length = 2, Cycles = 3, OpCodeExecution = LAX };
             _instructions[0xAF] = new InstructionMetadata { Opcode = Opcode.LAX, AddressingMode = AddressingMode.Absolute, PageBoundaryCheck = false, Length = 3, Cycles = 4, OpCodeExecution = LAX };
-            _instructions[0xB3] = new InstructionMetadata { Opcode = Opcode.LAX, AddressingMode = AddressingMode.IndirectIndexed, PageBoundaryCheck = false, Length = 2, Cycles = 5, OpCodeExecution = LAX };
-            _instructions[0xB7] = new InstructionMetadata { Opcode = Opcode.LAX, AddressingMode = AddressingMode.ZeroPageY, PageBoundaryCheck = false, Length = 2, Cycles = 5, OpCodeExecution = LAX };
-            _instructions[0xBF] = new InstructionMetadata { Opcode = Opcode.LAX, AddressingMode = AddressingMode.AbsoluteY, PageBoundaryCheck = false, Length = 3, Cycles = 4, OpCodeExecution = LAX };
+            _instructions[0xB3] = new InstructionMetadata { Opcode = Opcode.LAX, AddressingMode = AddressingMode.IndirectIndexed, PageBoundaryCheck = true, Length = 2, Cycles = 5, OpCodeExecution = LAX };
+            _instructions[0xB7] = new InstructionMetadata { Opcode = Opcode.LAX, AddressingMode = AddressingMode.ZeroPageY, PageBoundaryCheck = false, Length = 2, Cycles = 4, OpCodeExecution = LAX };
+            _instructions[0xBF] = new InstructionMetadata { Opcode = Opcode.LAX, AddressingMode = AddressingMode.AbsoluteY, PageBoundaryCheck = true, Length = 3, Cycles = 4, OpCodeExecution = LAX };
             _instructions[0xA9] = new InstructionMetadata { Opcode = Opcode.LDA, AddressingMode = AddressingMode.Immediate, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = LDA };
             _instructions[0xA5] = new InstructionMetadata { Opcode = Opcode.LDA, AddressingMode = AddressingMode.ZeroPage, PageBoundaryCheck = false, Length = 2, Cycles = 3, OpCodeExecution = LDA };
             _instructions[0xB5] = new InstructionMetadata { Opcode = Opcode.LDA, AddressingMode = AddressingMode.ZeroPageX, PageBoundaryCheck = false, Length = 2, Cycles = 4, OpCodeExecution = LDA };
@@ -214,27 +214,27 @@ namespace ADNES.CPU
             _instructions[0x7A] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 1, Cycles = 2, OpCodeExecution = () => { } };
             _instructions[0xDA] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 1, Cycles = 2, OpCodeExecution = () => { } };
             _instructions[0xFA] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 1, Cycles = 2, OpCodeExecution = () => { } };
-            _instructions[0x04] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = () => { } };
-            _instructions[0x44] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = () => { } };
-            _instructions[0x64] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = () => { } };
-            _instructions[0x14] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = () => { } };
-            _instructions[0x34] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = () => { } };
-            _instructions[0x54] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = () => { } };
-            _instructions[0x74] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = () => { } };
-            _instructions[0xD4] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = () => { } };
-            _instructions[0xF4] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = () => { } };
+            _instructions[0x04] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 2, Cycles = 3, OpCodeExecution = () => { } };
+            _instructions[0x44] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 2, Cycles = 3, OpCodeExecution = () => { } };
+            _instructions[0x64] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 2, Cycles = 3, OpCodeExecution = () => { } };
+            _instructions[0x14] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 2, Cycles = 4, OpCodeExecution = () => { } };
+            _instructions[0x34] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 2, Cycles = 4, OpCodeExecution = () => { } };
+            _instructions[0x54] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 2, Cycles = 4, OpCodeExecution = () => { } };
+            _instructions[0x74] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 2, Cycles = 4, OpCodeExecution = () => { } };
+            _instructions[0xD4] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 2, Cycles = 4, OpCodeExecution = () => { } };
+            _instructions[0xF4] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 2, Cycles = 4, OpCodeExecution = () => { } };
             _instructions[0x80] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = () => { } };
             _instructions[0x82] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = () => { } };
             _instructions[0x89] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = () => { } };
             _instructions[0xC2] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = () => { } };
             _instructions[0xE2] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = () => { } };
             _instructions[0x0C] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 3, Cycles = 4, OpCodeExecution = () => { } };
-            _instructions[0x1C] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 3, Cycles = 4, OpCodeExecution = () => { } };
-            _instructions[0x3C] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 3, Cycles = 4, OpCodeExecution = () => { } };
-            _instructions[0x5C] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 3, Cycles = 4, OpCodeExecution = () => { } };
-            _instructions[0x7C] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 3, Cycles = 4, OpCodeExecution = () => { } };
-            _instructions[0xDC] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 3, Cycles = 4, OpCodeExecution = () => { } };
-            _instructions[0xFC] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 3, Cycles = 4, OpCodeExecution = () => { } };
+            _instructions[0x1C] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.AbsoluteX, PageBoundaryCheck = true, Length = 3, Cycles = 4, OpCodeExecution = NOPAbsoluteX };
+            _instructions[0x3C] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.AbsoluteX, PageBoundaryCheck = true, Length = 3, Cycles = 4, OpCodeExecution = NOPAbsoluteX };
+            _instructions[0x5C] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.AbsoluteX, PageBoundaryCheck = true, Length = 3, Cycles = 4, OpCodeExecution = NOPAbsoluteX };
+            _instructions[0x7C] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.AbsoluteX, PageBoundaryCheck = true, Length = 3, Cycles = 4, OpCodeExecution = NOPAbsoluteX };
+            _instructions[0xDC] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.AbsoluteX, PageBoundaryCheck = true, Length = 3, Cycles = 4, OpCodeExecution = NOPAbsoluteX };
+            _instructions[0xFC] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.AbsoluteX, PageBoundaryCheck = true, Length = 3, Cycles = 4, OpCodeExecution = NOPAbsoluteX };
             _instructions[0x09] = new InstructionMetadata { Opcode = Opcode.ORA, AddressingMode = AddressingMode.Immediate, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = ORA };
             _instructions[0x05] = new InstructionMetadata { Opcode = Opcode.ORA, AddressingMode = AddressingMode.ZeroPage, PageBoundaryCheck = false, Length = 2, Cycles = 3, OpCodeExecution = ORA };
             _instructions[0x15] = new InstructionMetadata { Opcode = Opcode.ORA, AddressingMode = AddressingMode.ZeroPageX, PageBoundaryCheck = false, Length = 2, Cycles = 4, OpCodeExecution = ORA };
@@ -276,7 +276,7 @@ namespace ADNES.CPU
             _instructions[0x83] = new InstructionMetadata { Opcode = Opcode.SAX, AddressingMode = AddressingMode.IndexedIndirect, PageBoundaryCheck = false, Length = 2, Cycles = 6, OpCodeExecution = SAX };
             _instructions[0x87] = new InstructionMetadata { Opcode = Opcode.SAX, AddressingMode = AddressingMode.ZeroPage, PageBoundaryCheck = false, Length = 2, Cycles = 3, OpCodeExecution = SAX };
             _instructions[0x8F] = new InstructionMetadata { Opcode = Opcode.SAX, AddressingMode = AddressingMode.Absolute, PageBoundaryCheck = false, Length = 3, Cycles = 4, OpCodeExecution = SAX };
-            _instructions[0x97] = new InstructionMetadata { Opcode = Opcode.SAX, AddressingMode = AddressingMode.ZeroPageY, PageBoundaryCheck = false, Length = 2, Cycles = 6, OpCodeExecution = SAX };
+            _instructions[0x97] = new InstructionMetadata { Opcode = Opcode.SAX, AddressingMode = AddressingMode.ZeroPageY, PageBoundaryCheck = false, Length = 2, Cycles = 4, OpCodeExecution = SAX };
             _instructions[0xE9] = new InstructionMetadata { Opcode = Opcode.SBC, AddressingMode = AddressingMode.Immediate, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = SBC };
             _instructions[0xEB] = new InstructionMetadata { Opcode = Opcode.SBC, AddressingMode = AddressingMode.Immediate, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = SBC };
             _instructions[0xE5] = new InstructionMetadata { Opcode = Opcode.SBC, AddressingMode = AddressingMode.ZeroPage, PageBoundaryCheck = false, Length = 2, Cycles = 3, OpCodeExecution = SBC };
@@ -1036,6 +1036,14 @@ namespace ADNES.CPU
 
             CPUMemory.WriteByte(address, value);
         }
+
+        /// <summary>
+        ///     NOP (Absolute,X) - Undocumented Opcode
+        ///
+        ///     Has no effect, but still resolves its address and takes an extra cycle if that crosses a page
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        private void NOPAbsoluteX() => ResolveAddress();
 
         /// <summary>
         ///     ORA - Logical Inclusive OR

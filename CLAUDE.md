@@ -106,7 +106,7 @@ Assert.AreEqual(2u, cpu.Cycles);              // then registers and flags
 
 `NROM` mirrors a program of up to 16KB at `$8000` and `$C000`, and `Reset()` falls back to `PC = $C000` when the reset vector is 0. NROM also allows writes to PRG ROM, which tests use to set vectors such as `$FFFE`; keep both behaviors.
 
-Stores, transfers, SBC, PLP, SEC/SED/SEI and all undocumented opcodes have no unit tests. Every bug fix gets tests that failed before the fix. No ROMs are in the repo; build iNES images in code with `TestRom`. To test timing or CPU/PPU interaction, use `Emulator.PowerOn()` and `Step()`, which run the machine without the background task.
+Stores, transfers, SBC, PLP, SEC/SED/SEI and all undocumented opcodes have no unit tests beyond their cycle counts (`OpcodeCycles_Tests`). Every bug fix gets tests that failed before the fix. No ROMs are in the repo; build iNES images in code with `TestRom`. To test timing or CPU/PPU interaction, use `Emulator.PowerOn()` and `Step()`, which run the machine without the background task.
 
 ## Conventions
 
@@ -119,9 +119,6 @@ Stores, transfers, SBC, PLP, SEC/SED/SEI and all undocumented opcodes have no un
 ## Known defects
 
 The running list. Check here first when a game misbehaves, add any new defect you find, and delete each entry in the commit that fixes it.
-
-**Timing**
-- Undocumented opcodes with wrong cycle counts, per the `nestest` reference trace: NOP `$04 $44 $64` (should be 3), NOP `$14 $34 $54 $74 $D4 $F4` (4), SAX `$97` (4), LAX `$B7` (4), DCP `$CF` (6). NOP `$1C $3C $5C $7C $DC $FC` and LAX `$B3` lack the page-crossing cycle.
 
 **Rendering**
 - The first write to `$2006` changes the active VRAM address (`v`) right away. It should only change `t` until the second write.
