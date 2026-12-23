@@ -238,6 +238,28 @@ namespace ADNES.Tests
         }
 
         /// <summary>
+        ///     The MMC3 has a connection to the CPU's IRQ line as well
+        /// </summary>
+        [TestMethod]
+        public void IRQ_FromCartridge_InterruptsCPUUntilAcknowledged()
+        {
+            var rom = TestRom.BuildProgram(
+                0x58,                               //CLI
+                0x8D, 0x01, 0xE0,                   //Enable the IRQ of the MMC3
+                0xA9, 0x10,
+                0x8D, 0x06, 0x20, 0x8D, 0x06, 0x20, //PPUADDR = $1010, which the MMC3 counts as a scanline
+                0xEA, 0xEA, 0xEA);
+            rom[6] |= 0x40;                         //Mapper 4
+            rom[16 + 0x3FFF] = 0xD0;                //IRQ Vector ($D000)
+            byte[] handler = [0x8D, 0x00, 0xE0, 0x40]; //Acknowledge it, RTI
+            handler.CopyTo(rom, 16 + 0x1000);
+            var machine = new Machine(new NESCartridge(rom).MemoryMapper, new NESController());
+
+            //The NOP after the write still runs, then the IRQ takes 7 cycles along with 4 for the first instruction of the handler
+            AssertSteps(machine, 2, 4, 2, 4, 4, 2, 11, 6, 2, 2);
+        }
+
+        /// <summary>
         ///     Plays a note the way a game does, and measures its pitch
         /// </summary>
         [TestMethod]
@@ -315,6 +337,10 @@ namespace ADNES.Tests
             }
 
             public void WriteConsecutiveByte(int offset, byte data) => WriteByte(offset, data);
+
+            public bool IRQ => mapper.IRQ;
+
+            public void WatchPPUAddress(int address, long cycle) => mapper.WatchPPUAddress(address, cycle);
 
             public void RegisterReadInterceptor(MapperBase.ReadInterceptor readInterceptor, int offset) =>
                 mapper.RegisterReadInterceptor(readInterceptor, offset);

@@ -16,6 +16,7 @@ namespace ADNES
         private readonly Core _cpu;
         private readonly APU.Core _apu;
         private readonly PPU.Core _ppu;
+        private readonly IMapper _memoryMapper;
 
         /// <summary>
         ///     CPU cycles left to idle while an OAM DMA is in progress
@@ -80,8 +81,8 @@ namespace ADNES
         /// <param name="audioOutput">Where the sound goes, or null if nobody is listening</param>
         public Machine(IMapper memoryMapper, IController controller, AudioOutput audioOutput = null)
         {
+            _memoryMapper = memoryMapper;
             _ppu = new PPU.Core(memoryMapper, DMATransfer);
-
             _apu = new APU.Core(audioOutput);
             _cpu = new Core(memoryMapper, controller, _apu) { Cycles = StartupCycles };
             _cpu.CPUMemory.Synchronize = Synchronize;
@@ -153,7 +154,7 @@ namespace ADNES
             CatchUp(lastCycle);
             _isLastCycle = true;
 
-            _cpu.IRQ = _apu.IRQ;
+            _cpu.IRQ = _apu.IRQ || _memoryMapper.IRQ;
 
             if (!_nmiDetected) return;
 

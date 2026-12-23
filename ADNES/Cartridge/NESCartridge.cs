@@ -67,7 +67,10 @@ namespace ADNES.Cartridge
                 prgROMOffset += 512;
 
             //Set Initial Mirroring Mode
-            _nametableMirroring = Flags6.IsFlagSet(Byte6Flags.VerticalMirroring) ? NametableMirroring.Vertical : NametableMirroring.Horizontal;
+            if (Flags6.IsFlagSet(Byte6Flags.FourScreenVRAM))
+                _nametableMirroring = NametableMirroring.FourScreen;
+            else
+                _nametableMirroring = Flags6.IsFlagSet(Byte6Flags.VerticalMirroring) ? NametableMirroring.Vertical : NametableMirroring.Horizontal;
 
             //Set Flags7
             Flags7 = ROM[7];
@@ -89,6 +92,7 @@ namespace ADNES.Cartridge
                 1 => new MMC1(_prgRom, _chrRom, _nametableMirroring),
                 2 => new UxROM(_prgRom, _chrRom, _nametableMirroring),
                 3 => new CNROM(_prgRom, _chrRom, _nametableMirroring),
+                4 => new MMC3(_prgRom, _chrRom, _nametableMirroring),
                 7 => new AxROM(_prgRom, _chrRom),
                 66 => new GxROM(_prgRom, _chrRom, _nametableMirroring),
                 _ => throw new Exception($"Unsupported Mapper: {mapperNumber}")

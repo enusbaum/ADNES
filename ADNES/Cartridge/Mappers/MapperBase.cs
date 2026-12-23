@@ -73,6 +73,8 @@ namespace ADNES.Cartridge.Mappers
 
         public NametableMirroring NametableMirroring { get; set; }
 
+        public virtual bool IRQ => false;
+
         /// <summary>
         ///     Connects the first banks, which is all there is to the simplest cartridges
         /// </summary>
@@ -138,6 +140,8 @@ namespace ADNES.Cartridge.Mappers
         }
 
         public virtual void WriteConsecutiveByte(int offset, byte data) => WriteByte(offset, data);
+
+        public virtual void WatchPPUAddress(int address, long cycle) { }
 
         /// <summary>
         ///     Writes to $8000-$FFFF, which don't change PRG ROM but do reach the registers of the mapper

@@ -155,7 +155,9 @@ namespace ADNES.Tests.PPU
             _screen.SetSolidTile(table: 0, tile: 1, color: 1);
             _screen.SetSprite(0, 50, 238, 1);
 
+            //They would show up in the next frame
             _screen.Render();
+            _screen.RunFrame();
 
             Assert.AreEqual(0x11, _screen.Pixel(50, 239), "Last scanline");
             Assert.AreEqual(0x00, _screen.Pixel(50, 0), "First scanline");

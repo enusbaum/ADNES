@@ -28,5 +28,19 @@ namespace ADNES.Cartridge.Mappers
         void RegisterWriteInterceptor(MapperBase.WriteInterceptor writeInterceptor, int offsetStart, int offsetEnd);
 
         NametableMirroring NametableMirroring { get; set; }
+
+        /// <summary>
+        ///     IRQ signal to the CPU, which stays on until the game acknowledges it
+        /// </summary>
+        bool IRQ { get; }
+
+        /// <summary>
+        ///     Lets the cartridge know which address the PPU has put on the bus
+        ///
+        ///     The PPU doesn't tell cartridges which scanline it's at, but some can work it out from the addresses
+        /// </summary>
+        /// <param name="address">$0000-$3FFF</param>
+        /// <param name="cycle">PPU cycle that it happened in</param>
+        void WatchPPUAddress(int address, long cycle);
     }
 }

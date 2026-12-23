@@ -112,6 +112,15 @@ namespace ADNES.PPU
                            _registerPPUCTRL.IsFlagSet(PPUCtrlFlags.NMIEnabled);
 
         /// <summary>
+        ///     Set while the PPU is reading the tiles of a frame
+        /// </summary>
+        private bool IsRendering => (_currentScanline < 240 || _currentScanline == MaxScanline) &&
+                                    (_registerPPUMASK.IsFlagSet(PPUMaskFlags.ShowSprites) ||
+                                     _registerPPUMASK.IsFlagSet(PPUMaskFlags.ShowBackground));
+
+        private readonly IMapper _memoryMapper;
+
+        /// <summary>
         ///     PPU Memory Space
         /// </summary>
         public Memory PPUMemory;
@@ -126,6 +135,7 @@ namespace ADNES.PPU
             //Declare the things
             _oamData = new byte[256];
 
+            _memoryMapper = memoryMapper;
             PPUMemory = new Memory(memoryMapper);
 
             //Set Everything to a startup state
@@ -152,6 +162,7 @@ namespace ADNES.PPU
                 WriteBus(value);
 
                 _registerPPUMASK = value;
+                ShowPPUADDR();
             }, 0x2001);
 
             //PPUSTATUS ($2002, READ)
@@ -236,6 +247,7 @@ namespace ADNES.PPU
                     _registerPPUSCROLL = (_registerPPUSCROLL & 0xFF00) | value;
                     _registerPPUADDR = _registerPPUSCROLL;
                     _writeOrderToggle = 0;
+                    ShowPPUADDR();
                 }
             }, 0x2006);
 
@@ -262,11 +274,7 @@ namespace ADNES.PPU
                     _registerPPUDATABuffer = PPUMemory.ReadByte(address - 0x1000);
                 }
 
-                //Increment PPU VRAM Address depending on VRAMAddressIncrement Flag
-                _registerPPUADDR +=
-                    _registerPPUCTRL.IsFlagSet(PPUCtrlFlags.VRAMAddressIncrement)
-                        ? 32
-                        : 1;
+                IncrementPPUADDR();
 
                 return ReadBus(data, connectedBits);
 
@@ -279,11 +287,7 @@ namespace ADNES.PPU
 
                 PPUMemory.WriteByte(_registerPPUADDR & VRAMAddressMask, value);
 
-                //Increment PPU VRAM Address depending on VRAMAddressIncrement Flag
-                _registerPPUADDR +=
-                    _registerPPUCTRL.IsFlagSet(PPUCtrlFlags.VRAMAddressIncrement)
-                        ? 32
-                        : 1;
+                IncrementPPUADDR();
 
             }, 0x2007);
 
@@ -377,6 +381,10 @@ namespace ADNES.PPU
             if (_cycleState.IsFlagSet(CycleStateFlags.Visible) || _cycleState.IsFlagSet(CycleStateFlags.Prefetch))
                 _cycleState |= CycleStateFlags.Fetch;
 
+            //The PPU is done with this frame, so it stops using the address bus
+            if (_currentScanline == 240 && _currentCycle == 0)
+                ShowPPUADDR();
+
             //------------------------------------
             // If we're not rendering anything this cycle, show the backdrop color and we're done for now
             //
@@ -424,13 +432,13 @@ namespace ADNES.PPU
                         break;
                     //Nametable byte
                     case 1:
-                        _nameTableByte = PPUMemory.ReadByte(0x2000 | (_registerPPUADDR & 0x0FFF));
+                        _nameTableByte = ReadNametable();
                         break;
                     //Attribute table byte
                     case 3:
                         _attributeTableByte =
-                            PPUMemory.ReadByte(0x23C0 | (_registerPPUADDR & 0x0C00) |
-                                               ((_registerPPUADDR >> 4) & 0x38) | ((_registerPPUADDR >> 2) & 0x07));
+                            ReadVRAM(0x23C0 | (_registerPPUADDR & 0x0C00) |
+                                     ((_registerPPUADDR >> 4) & 0x38) | ((_registerPPUADDR >> 2) & 0x07));
                         break;
                     //Pattern table tile low
                     case 5:
@@ -439,7 +447,7 @@ namespace ADNES.PPU
                                 ? 0x1000
                                 : 0x0000;
                         var patternTableTileLowAddress = patternTableTileLowBase + _nameTableByte * 16 + FineY();
-                        _tileDataLow = PPUMemory.ReadByte(patternTableTileLowAddress);
+                        _tileDataLow = ReadVRAM(patternTableTileLowAddress);
                         break;
                     //Pattern table tile high(+8 bytes from pattern table tile low)
                     case 7:
@@ -448,10 +456,14 @@ namespace ADNES.PPU
                                 ? 0x1000
                                 : 0x0000;
                         var patternTableTileHighAddress = patternTableTileHighBase + _nameTableByte * 16 + FineY() + 8;
-                        _tileDataHigh = PPUMemory.ReadByte(patternTableTileHighAddress);
+                        _tileDataHigh = ReadVRAM(patternTableTileHighAddress);
                         break;
                 }
             }
+
+            //The scanline ends with two more reads that aren't used for anything
+            if (_currentCycle is 337 or 339 && IsRendering)
+                ReadNametable();
 
             // OAMADDR is set to 0 during each of ticks 257-320 (the sprite tile loading interval) of the pre-render and visible scanlines 
             if (_currentCycle > 257 && _currentCycle <= 320 &&
@@ -466,6 +478,43 @@ namespace ADNES.PPU
             // Copy vertical position data from t to v repeatedly from cycle 280 to 304 (if rendering is enabled)
             if (_currentCycle >= 280 && _currentCycle <= 304 && _currentScanline == 261)
                 _registerPPUADDR = (_registerPPUADDR & 0x041F) | (_registerPPUSCROLL & 0x7BE0);
+        }
+
+        /// <summary>
+        ///     Reads from the cartridge or a nametable, which share a bus
+        /// </summary>
+        /// <param name="address"></param>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private byte ReadVRAM(int address)
+        {
+            _memoryMapper.WatchPPUAddress(address, Cycles);
+            return PPUMemory.ReadByte(address);
+        }
+
+        /// <summary>
+        ///     Reads the number of the background tile that PPUADDR is at
+        /// </summary>
+        /// <returns></returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private byte ReadNametable() => ReadVRAM(0x2000 | (_registerPPUADDR & 0x0FFF));
+
+        /// <summary>
+        ///     Puts PPUADDR on the bus, which is where it is whenever the PPU doesn't need the bus to render
+        /// </summary>
+        private void ShowPPUADDR()
+        {
+            if (!IsRendering)
+                _memoryMapper.WatchPPUAddress(_registerPPUADDR & VRAMAddressMask, Cycles);
+        }
+
+        /// <summary>
+        ///     Moves PPUADDR to the next byte after PPUDATA was accessed, or to the next row of tiles
+        /// </summary>
+        private void IncrementPPUADDR()
+        {
+            _registerPPUADDR += _registerPPUCTRL.IsFlagSet(PPUCtrlFlags.VRAMAddressIncrement) ? 32 : 1;
+            ShowPPUADDR();
         }
 
         /// <summary>
@@ -498,13 +547,18 @@ namespace ADNES.PPU
 
             switch (_currentCycle % 8)
             {
+                //The PPU treats this as if it were the background, but doesn't use what it reads from the nametable
+                case 1:
+                case 3:
+                    ReadNametable();
+                    break;
                 case 5:
-                    _spritePatternLow = PPUMemory.ReadByte(SpritePatternAddress(index));
+                    _spritePatternLow = ReadVRAM(SpritePatternAddress(index));
                     break;
                 //The second half of the pattern is 8 bytes after the first
                 case 7:
                     var data = _spriteEvaluation.GetSprite(index);
-                    _sprites[index] = new Sprite(data[3], data[2], _spritePatternLow, PPUMemory.ReadByte(SpritePatternAddress(index) + 8),
+                    _sprites[index] = new Sprite(data[3], data[2], _spritePatternLow, ReadVRAM(SpritePatternAddress(index) + 8),
                         index == 0 && _spriteEvaluation.FoundSpriteZero);
 
                     if (index < _spriteEvaluation.Count)

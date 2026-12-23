@@ -9,7 +9,7 @@ namespace ADNES.PPU
     ///     PPU Internal Memory
     ///
     ///     In addition to accessing the CHR ROM via the mapper, the PPU itself has 2K RAM
-    ///     and 32 bytes of Palette RAM
+    ///     and 32 bytes of Palette RAM. Some cartridges add another 2K RAM.
     /// </summary>
     internal class Memory
     {
@@ -20,7 +20,7 @@ namespace ADNES.PPU
         internal Memory(IMapper memoryMapper)
         {
             _memoryMapper = memoryMapper;
-            _ppuVram = new byte[2048];
+            _ppuVram = new byte[4096];
             _paletteMemory = new byte[32];
         }
 
@@ -107,6 +107,8 @@ namespace ADNES.PPU
             var index = (offset - 0x2000) % 0x1000;
             switch (_memoryMapper.NametableMirroring)
             {
+                case NametableMirroring.FourScreen:
+                    break;
                 case NametableMirroring.Vertical:
                     // If in one of the mirrored regions, subtract 0x800 to get index
                     if (index >= 0x800) index -= 0x800;

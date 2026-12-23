@@ -95,6 +95,17 @@ namespace ADNES.Tests.PPU
         public void Vertical_TopAndBottomNametablesShareMemory(int offset, int mirror1, int mirror2) =>
             AssertMirroring(NametableMirroring.Vertical, offset, mirror1, mirror2);
 
+        /// <summary>
+        ///     Some cartridges have extra VRAM, so that no nametable has to share memory with another
+        /// </summary>
+        [TestMethod]
+        [DataRow(0x2000)]
+        [DataRow(0x2400)]
+        [DataRow(0x2800)]
+        [DataRow(0x2C00)]
+        public void FourScreen_NoNametablesShareMemory(int offset) =>
+            AssertMirroring(NametableMirroring.FourScreen, offset, offset);
+
         [TestMethod]
         public void SingleUpper_EveryByteOfTheNametableIsDistinct()
         {

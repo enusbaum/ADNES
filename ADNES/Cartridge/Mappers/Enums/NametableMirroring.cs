@@ -23,5 +23,9 @@
         ///     Single Screen mirroring of the upper nametable.
         /// </summary>
         SingleUpper,
+        /// <summary>
+        ///     No mirroring, because the cartridge has the extra VRAM for four nametables
+        /// </summary>
+        FourScreen,
     }
 }
