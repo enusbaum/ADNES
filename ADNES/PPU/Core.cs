@@ -180,7 +180,14 @@ namespace ADNES.PPU
             }, 0x2003);
 
             //OAMDATA ($2004, READ)
-            memoryMapper.RegisterReadInterceptor(offset => _oamData[_registerOAMADDR], 0x2004);
+            memoryMapper.RegisterReadInterceptor(delegate
+            {
+                //Bits 2-4 of a sprite's attributes (the third of its 4 bytes) don't exist in memory
+                //https://www.nesdev.org/wiki/PPU_OAM#Byte_2_-_Attributes
+                var isAttributes = _registerOAMADDR % 4 == 2;
+
+                return (byte)(_oamData[_registerOAMADDR] & (isAttributes ? 0xE3 : 0xFF));
+            }, 0x2004);
 
             //OAMDATA ($2004, WRITE)
             memoryMapper.RegisterWriteInterceptor(delegate(int offset, byte value)
