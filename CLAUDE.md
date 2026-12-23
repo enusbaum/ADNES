@@ -16,7 +16,7 @@ dotnet test --filter "FullyQualifiedName~ADC_Tests"      # one test class
 dotnet test --filter "Name=BCC_CarryClear_PageBoundary"  # one test
 ```
 
-Both projects target `net9.0`. If only a newer runtime is installed, the build succeeds but `dotnet test` aborts with "You must install or update .NET"; run it as `DOTNET_ROLL_FORWARD=Major dotnet test`.
+Both projects target `net11.0`.
 
 There is no lint step. Format only the lines you touch: `.editorconfig` asks for CRLF while files are committed as LF, so running `dotnet format` on macOS/Linux rewrites every line in the repo.
 
