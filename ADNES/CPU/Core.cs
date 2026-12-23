@@ -1705,7 +1705,7 @@ namespace ADNES.CPU
         }
 
         /// <summary>
-        ///     Checks two values to see if the most significant bit is different denoting a Page Boundary will be crossed
+        ///     Adds a cycle if two addresses are on different pages, which means that their upper bytes differ
         /// </summary>
         /// <param name="address1"></param>
         /// <param name="address2"></param>

@@ -47,7 +47,6 @@ namespace ADNES.Cartridge.Mappers
         /// <summary>
         ///     Reads one byte from the specified bank, at the specified offset
         /// </summary>
-        /// <param name="memoryType"></param>
         /// <param name="offset"></param>
         /// <returns></returns>
         public byte ReadByte(int offset)
@@ -80,7 +79,6 @@ namespace ADNES.Cartridge.Mappers
         /// <summary>
         ///     Writes one byte to the specified bank, at the specified offset
         /// </summary>
-        /// <param name="memoryType"></param>
         /// <param name="offset"></param>
         /// <param name="data"></param>
         public void WriteByte(int offset, byte data)
