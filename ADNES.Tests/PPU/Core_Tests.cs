@@ -13,6 +13,8 @@ namespace ADNES.Tests.PPU
     {
         private const int PPUCTRL = 0x2000;
         private const int PPUMASK = 0x2001;
+        private const int OAMADDR = 0x2003;
+        private const int OAMDATA = 0x2004;
         private const int PPUADDR = 0x2006;
         private const int PPUDATA = 0x2007;
         private const int PPUSTATUS = 0x2002;
@@ -20,6 +22,8 @@ namespace ADNES.Tests.PPU
         private const byte NMIEnabled = 0x80;
         private const byte ShowBackground = 0x08;
         private const byte ShowBackgroundInLeftMost = 0x02;
+        private const byte ShowSprites = 0x10;
+        private const byte SpriteZeroHit = 0x40;
 
         /// <summary>
         ///     Ticks the PPU until the next frame is ready and returns the number of cycles it took
@@ -249,6 +253,33 @@ namespace ADNES.Tests.PPU
             Assert.AreEqual(1, System.Math.Abs(first - second));
             Assert.AreEqual(89342 + 89341, first + second);
             Assert.AreEqual(first, RunFrame(ppu));
+        }
+
+        /// <summary>
+        ///     Hardware never reports a hit on the last pixel of a scanline
+        ///
+        ///     https://wiki.nesdev.com/w/index.php/PPU_OAM#Sprite_zero_hits
+        /// </summary>
+        [TestMethod]
+        [DataRow(100, true, DisplayName = "X = 100")]
+        [DataRow(248, true, DisplayName = "X = 248 (ends at the last pixel)")]
+        [DataRow(254, true, DisplayName = "X = 254")]
+        [DataRow(255, false, DisplayName = "X = 255 (only the last pixel)")]
+        public void SpriteZeroHit_IsNotReportedOnLastPixelOfScanline(int spriteX, bool expectedHit)
+        {
+            //Every pixel of tile 0 is opaque, for both the background and the sprite
+            var chrRom = new byte[0x2000];
+            System.Array.Fill(chrRom, (byte)0xFF, 0, 8);
+            var mapper = new NROM(new byte[1], chrRom);
+            var ppu = new Core(mapper, (oam, _, _) => oam);
+            mapper.WriteByte(OAMADDR, 0);
+            foreach (var value in new byte[] { 100, 0, 0, (byte)spriteX }) //Y, Tile, Attributes, X
+                mapper.WriteByte(OAMDATA, value);
+            mapper.WriteByte(PPUMASK, ShowBackground | ShowSprites);
+
+            RunToVBlank(ppu);
+
+            Assert.AreEqual(expectedHit, (mapper.ReadByte(PPUSTATUS) & SpriteZeroHit) != 0);
         }
     }
 }
