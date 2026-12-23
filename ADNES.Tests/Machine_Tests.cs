@@ -1,4 +1,7 @@
-﻿using ADNES.Cartridge;
+﻿using System;
+using ADNES.Cartridge;
+using ADNES.Cartridge.Mappers;
+using ADNES.Cartridge.Mappers.Enums;
 using ADNES.Controller;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -102,12 +105,10 @@ namespace ADNES.Tests
         [DataRow(new byte[] { 0xBD, 0xFF, 0x1F }, 4, DisplayName = "LDA $1FFF,X (crosses page)")]
         public void PPURegisterRead_PPUHasCaughtUp(byte[] program, int cyclesBeforeAccess)
         {
-            //The PPU doesn't intercept reads of $2000 since it's write only, which leaves it available for the test
-            var mapper = new NESCartridge(TestRom.BuildProgram([0xA2, 0x01, ..program])).MemoryMapper;
             var ppuCyclesAtAccess = 0L;
             Machine machine = null;
-            mapper.RegisterReadInterceptor(_ => { ppuCyclesAtAccess = machine.PPUCycles; return 0; }, 0x2000);
-            mapper.RegisterReadInterceptor(_ => { ppuCyclesAtAccess = machine.PPUCycles; return 0; }, 0x2001);
+            var mapper = new PPUAccessProbe(new NESCartridge(TestRom.BuildProgram([0xA2, 0x01, ..program])).MemoryMapper,
+                () => ppuCyclesAtAccess = machine.PPUCycles);
             machine = new Machine(mapper, new NESController());
             machine.Step();
             var start = machine.PPUCycles;
@@ -121,11 +122,11 @@ namespace ADNES.Tests
         [TestMethod]
         public void PPURegisterWrite_PPUHasCaughtUp()
         {
-            //STA $2002, which the PPU doesn't intercept since it's read only
-            var mapper = new NESCartridge(TestRom.BuildProgram(0x8D, 0x02, 0x20)).MemoryMapper;
+            //STA $2002
             var ppuCyclesAtAccess = 0L;
             Machine machine = null;
-            mapper.RegisterWriteInterceptor((_, _) => ppuCyclesAtAccess = machine.PPUCycles, 0x2002);
+            var mapper = new PPUAccessProbe(new NESCartridge(TestRom.BuildProgram(0x8D, 0x02, 0x20)).MemoryMapper,
+                () => ppuCyclesAtAccess = machine.PPUCycles);
             machine = new Machine(mapper, new NESController());
 
             machine.Step();
@@ -165,6 +166,42 @@ namespace ADNES.Tests
             var machine = PowerOn(0xA9, 0x80, 0xA2, 0x00, 0x8D, 0x00, 0x20, 0x8E, 0x00, 0x20, 0x8D, 0x00, 0x20, 0xE8, 0xE8);
 
             AssertSteps(machine, 2, 2, 4, 4, 13, 4, 2, 13, 2);
+        }
+
+        /// <summary>
+        ///     Passes everything on to another mapper, and reports each time a PPU register is accessed
+        /// </summary>
+        private class PPUAccessProbe(IMapper mapper, Action onAccess) : IMapper
+        {
+            public NametableMirroring NametableMirroring
+            {
+                get => mapper.NametableMirroring;
+                set => mapper.NametableMirroring = value;
+            }
+
+            public byte ReadByte(int offset)
+            {
+                if (offset is >= 0x2000 and <= 0x3FFF) onAccess();
+                return mapper.ReadByte(offset);
+            }
+
+            public void WriteByte(int offset, byte data)
+            {
+                if (offset is >= 0x2000 and <= 0x3FFF) onAccess();
+                mapper.WriteByte(offset, data);
+            }
+
+            public void RegisterReadInterceptor(MapperBase.ReadInterceptor readInterceptor, int offset) =>
+                mapper.RegisterReadInterceptor(readInterceptor, offset);
+
+            public void RegisterReadInterceptor(MapperBase.ReadInterceptor readInterceptor, int offsetStart, int offsetEnd) =>
+                mapper.RegisterReadInterceptor(readInterceptor, offsetStart, offsetEnd);
+
+            public void RegisterWriteInterceptor(MapperBase.WriteInterceptor writeInterceptor, int offset) =>
+                mapper.RegisterWriteInterceptor(writeInterceptor, offset);
+
+            public void RegisterWriteInterceptor(MapperBase.WriteInterceptor writeInterceptor, int offsetStart, int offsetEnd) =>
+                mapper.RegisterWriteInterceptor(writeInterceptor, offsetStart, offsetEnd);
         }
     }
 }

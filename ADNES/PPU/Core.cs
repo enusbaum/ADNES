@@ -39,6 +39,7 @@ namespace ADNES.PPU
         private int _registerPPUADDR;
         private int _registerPPUSCROLL;
         private byte _registerPPUDATABuffer;
+        private readonly OpenBus _openBus = new();
 
         /// <summary>
         ///     Represents the four PPU Shift Registers as one value
@@ -135,7 +136,7 @@ namespace ADNES.PPU
             //PPUCTRL ($2000, WRITE)
             memoryMapper.RegisterWriteInterceptor(delegate(int offset, byte value)
             {
-                UpdatePPUSTATUSRegister(value);
+                WriteBus(value);
 
                 //Update Register
                 _registerPPUCTRL = value;
@@ -147,7 +148,7 @@ namespace ADNES.PPU
             //PPUMASK ($2001, WRITE)
             memoryMapper.RegisterWriteInterceptor(delegate(int offset, byte value)
             {
-                UpdatePPUSTATUSRegister(value);
+                WriteBus(value);
 
                 _registerPPUMASK = value;
             }, 0x2001);
@@ -164,14 +165,14 @@ namespace ADNES.PPU
                 if (_currentScanline == 241 && _currentCycle == 0)
                     _suppressVerticalBlank = true;
 
-                return output;
+                return ReadBus(output, 0xE0);
 
             }, 0x2002);
 
             //OAMADDR ($2003, WRITE)
             memoryMapper.RegisterWriteInterceptor(delegate(int offset, byte value)
             {
-                UpdatePPUSTATUSRegister(value);
+                WriteBus(value);
 
                 _registerOAMADDR = value;
             }, 0x2003);
@@ -183,13 +184,13 @@ namespace ADNES.PPU
                 //https://www.nesdev.org/wiki/PPU_OAM#Byte_2_-_Attributes
                 var isAttributes = _registerOAMADDR % 4 == 2;
 
-                return (byte)(_oamData[_registerOAMADDR] & (isAttributes ? 0xE3 : 0xFF));
+                return ReadBus((byte)(_oamData[_registerOAMADDR] & (isAttributes ? 0xE3 : 0xFF)), 0xFF);
             }, 0x2004);
 
             //OAMDATA ($2004, WRITE)
             memoryMapper.RegisterWriteInterceptor(delegate(int offset, byte value)
             {
-                UpdatePPUSTATUSRegister(value);
+                WriteBus(value);
 
                 //When data is written to the Data register, we buffer it our our array here
                 _oamData[_registerOAMADDR] = value;
@@ -200,7 +201,7 @@ namespace ADNES.PPU
             //PPUSCROLL ($2005, WRITE)
             memoryMapper.RegisterWriteInterceptor(delegate(int offset, byte value)
             {
-                UpdatePPUSTATUSRegister(value);
+                WriteBus(value);
 
                 //Update Local Values
                 if (_writeOrderToggle == 0)
@@ -221,7 +222,7 @@ namespace ADNES.PPU
             //PPUADDR ($2006, WRITE)
             memoryMapper.RegisterWriteInterceptor(delegate(int offset, byte value)
             {
-                UpdatePPUSTATUSRegister(value);
+                WriteBus(value);
 
                 //The address only changes once both halves have been written
                 if (_writeOrderToggle == 0)
@@ -242,18 +243,21 @@ namespace ADNES.PPU
             {
                 var address = _registerPPUADDR & VRAMAddressMask;
                 byte data;
+                byte connectedBits;
 
                 // Buffered read emulation
                 // https://wiki.nesdev.com/w/index.php/PPU_registers#The_PPUDATA_read_buffer_.28post-fetch.29
                 if (address < 0x3F00)
                 {
                     data = _registerPPUDATABuffer;
+                    connectedBits = 0xFF;
                     _registerPPUDATABuffer = PPUMemory.ReadByte(address);
                 }
                 else
                 {
                     //Palettes are inside the PPU, so they don't need the buffer. It gets the nametable behind them instead.
                     data = ReadPalette(address);
+                    connectedBits = 0x3F;
                     _registerPPUDATABuffer = PPUMemory.ReadByte(address - 0x1000);
                 }
 
@@ -263,14 +267,14 @@ namespace ADNES.PPU
                         ? 32
                         : 1;
 
-                return data;
+                return ReadBus(data, connectedBits);
 
             }, 0x2007);
 
             //PPUDATA ($2007, WRITE)
             memoryMapper.RegisterWriteInterceptor(delegate(int offset, byte value)
             {
-                UpdatePPUSTATUSRegister(value);
+                WriteBus(value);
 
                 PPUMemory.WriteByte(_registerPPUADDR & VRAMAddressMask, value);
 
@@ -282,11 +286,17 @@ namespace ADNES.PPU
 
             }, 0x2007);
 
+            //PPUSTATUS can only be read, so writing to it has no effect besides leaving the value on the bus
+            memoryMapper.RegisterWriteInterceptor((_, value) => WriteBus(value), 0x2002);
+
+            //These can only be written, so reading them returns what's on the bus
+            foreach (var register in (int[])[0x2000, 0x2001, 0x2003, 0x2005, 0x2006])
+                memoryMapper.RegisterReadInterceptor(_ => ReadBus(0, 0x00), register);
+
             //OAMDMA ($4014, WRITE)
             memoryMapper.RegisterWriteInterceptor(
                 delegate(int offset, byte value)
                 {
-                    UpdatePPUSTATUSRegister(value);
                     _oamData = dmaWriteDelegate(_oamData, _registerOAMADDR, value << 8);
                 }, 0x4014);
         }
@@ -811,18 +821,19 @@ namespace ADNES.PPU
         private int FineY() => (_registerPPUADDR >> 12) & 0x7;
 
         /// <summary>
-        ///     The least significant 5 bits of any write, to any registers
-        ///     is saved to the least significant 5 bits of PPU status.
-        ///
-        ///     To do this, we take the first three bits of the existing PPUSTATUS
-        ///     register value, then OR it with the 5 least significant bits of the
-        ///     last value written to a register.
-        ///
-        ///     More Info: https://wiki.nesdev.com/w/index.php/PPU_registers#PPUSTATUS
+        ///     Any value written to a register stays on the data bus, no matter which one it is
         /// </summary>
         /// <param name="value"></param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private void UpdatePPUSTATUSRegister(byte value) =>
-            _registerPPUSTATUS = (byte) ((_registerPPUSTATUS & 0xE0) | (value & 0x1F));
+        private void WriteBus(byte value) => _openBus.Drive(value, 0xFF, Cycles);
+
+        /// <summary>
+        ///     Puts the value of a register on the data bus for the CPU to read
+        /// </summary>
+        /// <param name="value"></param>
+        /// <param name="connectedBits">Bits that the register has, the others return what was already on the bus</param>
+        /// <returns>Value that the CPU reads</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private byte ReadBus(byte value, byte connectedBits) => _openBus.Drive(value, connectedBits, Cycles);
     }
 }
