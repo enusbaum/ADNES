@@ -29,6 +29,16 @@ namespace ADNES.Tests
         }
 
         [TestMethod]
+        public void Step_BranchTaken_TicksPPU3TimesPerCPUCycle()
+        {
+            //BCC +$00
+            var emulator = PowerOn(0x90, 0x00);
+
+            Assert.AreEqual(3, Step(emulator));
+            Assert.AreEqual(9, emulator.TotalPPUCycles);
+        }
+
+        [TestMethod]
         public void OAMDMA_OnEvenCycle_IdlesCPUFor513Cycles()
         {
             //LDA #$02, STA $4014, STA $0200

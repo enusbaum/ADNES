@@ -124,7 +124,7 @@ The running list. Check here first when a game misbehaves, add any new defect yo
 - Mappers throw on unmapped or disabled addresses, where hardware returns open bus and ignores writes: `$4020-$5FFF` on every mapper, `$6000-$7FFF` on NROM and CNROM, and `$6000-$7FFF` on MMC1 until the game enables PRG RAM.
 
 **Timing**
-- Taken-branch and page-crossing cycles are added to `Cycles` but not to `Tick()`'s return value, so the PPU never receives them. NMI entry costs 0 cycles instead of 7.
+- Branches detect a page crossing by comparing the target with the branch's own address instead of the address of the next instruction, so a branch near the end of a page can miss or gain a cycle.
 - Scanlines are 342 dots instead of 341 because `_currentCycle` wraps to -1.
 
 **Rendering**

@@ -369,8 +369,11 @@ namespace ADNES.CPU
         /// <summary>
         ///     Ticks the CPU one instruction
         /// </summary>
+        /// <returns>Cycles elapsed, including any extra cycles for branches, page crossing and NMI</returns>
         public int Tick()
         {
+            var startCycles = Cycles;
+
             //Check for NMI Interrupt
             if (NMI)
             {
@@ -379,6 +382,7 @@ namespace ADNES.CPU
                 PC = BitConverter.ToUInt16([CPUMemory.ReadByte(0xFFFA), CPUMemory.ReadByte(0xFFFB)], 0);
                 Status.InterruptDisable = true;
                 NMI = false;
+                Cycles += 7;
             }
 
             //Decode
@@ -391,7 +395,7 @@ namespace ADNES.CPU
             PC += Instruction.Length;
             Cycles += Instruction.Cycles;
 
-            return Instruction.Cycles;
+            return (int)(Cycles - startCycles);
         }
 
         /// <summary>
