@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using ADNES.Cartridge;
 using ADNES.Cartridge.Mappers;
 using ADNES.Cartridge.Mappers.Enums;
@@ -198,6 +199,41 @@ namespace ADNES.Tests
             var machine = PowerOn(0xA9, 0x80, 0xA2, 0x00, 0x8D, 0x00, 0x20, 0x8E, 0x00, 0x20, 0x8D, 0x00, 0x20, 0xE8, 0xE8);
 
             AssertSteps(machine, 2, 2, 4, 4, 13, 4, 2, 13, 2);
+        }
+
+        /// <summary>
+        ///     Starts the frame counter of the APU, and returns how many cycles later the CPU is interrupted by it
+        /// </summary>
+        /// <param name="nops">Number of NOPs before the endless loop, which decides what cycles the CPU can be interrupted at</param>
+        private static long CyclesUntilAPUIRQ(int nops)
+        {
+            //CLI, LDA #$00, STA $4017, the NOPs and a JMP to itself
+            byte[] program = [0x58, 0xA9, 0x00, 0x8D, 0x17, 0x40, ..Enumerable.Repeat((byte)0xEA, nops), 0x4C, (byte)(6 + nops), 0xC0];
+            var rom = TestRom.BuildProgram(program);
+            rom[16 + 0x3FFF] = 0xD0; //IRQ Vector ($D000)
+            var machine = new Machine(new NESCartridge(rom).MemoryMapper, new NESController());
+
+            for (var i = 0; i < 3; i++)
+                machine.Step();
+            var start = machine.CPUCycles;
+
+            //13 cycles are those of the interrupt and the RTI that's at $D000
+            while (Step(machine) != 13)
+                Assert.IsTrue(machine.CPUCycles < 40_000, "Not interrupted");
+
+            return machine.CPUCycles - 13 - start;
+        }
+
+        /// <summary>
+        ///     The CPU can only be interrupted between instructions, so it takes a loop at each of the 3 possible positions to
+        ///     find the earliest cycle
+        /// </summary>
+        [TestMethod]
+        public void IRQ_FromAPU_InterruptsCPUAtEndOfFrame()
+        {
+            var earliest = Enumerable.Range(0, 3).Min(CyclesUntilAPUIRQ);
+
+            Assert.AreEqual(29_833, earliest);
         }
 
         /// <summary>

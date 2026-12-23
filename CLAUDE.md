@@ -32,16 +32,16 @@ The NuGet package page uses `ADNES/nuget.md`; `README.md` is the GitHub document
 
 ### Emulation loop (`Emulator.cs`, `Machine.cs`)
 
-`Emulator` is the host-facing API: it loads the ROM and runs the loop on a background task. `Machine` is the console: it owns the CPU and PPU and the timing between them. Each `Machine.Step()`:
+`Emulator` is the host-facing API: it loads the ROM and runs the loop on a background task. `Machine` is the console: it owns the CPU, APU and PPU and the timing between them. Each `Machine.Step()`:
 
 1. Runs one whole CPU instruction (`_cpu.Tick()`), or burns one idle cycle if an OAM DMA is in progress
-2. Runs the PPU until it has caught up, at 3 dots per CPU cycle
-3. Passes on an NMI to the CPU if the PPU's NMI signal turned on before the instruction's last cycle. If it turned on later, the next instruction runs first, as on hardware.
+2. Runs the APU and PPU until they have caught up, at 1 tick and 3 dots per CPU cycle
+3. Passes on an NMI to the CPU if the PPU's NMI signal turned on before the instruction's last cycle. If it turned on later, the next instruction runs first, as on hardware. The same goes for the APU's IRQ.
 4. Returns `true` if a frame was completed. `Emulator` then invokes the host's delegate and waits for as long as `FrameLimiter` says to hold the `EmulatorSpeed` frame rate.
 
-The CPU is instruction-stepped, not cycle-stepped. What keeps the two in sync within an instruction is `CPU.Memory.SynchronizePPU`, which `CPU/Memory.cs` invokes before it accesses a PPU register, OAM DMA or writes to the cartridge. `Machine` then runs the PPU up to the instruction's last cycle, which is when instructions access memory. Anything new that lets the CPU affect the PPU has to invoke it too. Moving the access by even one dot breaks the `ppu_vbl_nmi` test ROMs, all of which pass.
+The CPU is instruction-stepped, not cycle-stepped. What keeps them in sync within an instruction is `CPU.Memory.Synchronize`, which `CPU/Memory.cs` invokes before it accesses an APU or PPU register, OAM DMA or writes to the cartridge. `Machine` then runs the APU and PPU up to the instruction's last cycle, which is when instructions access memory. Anything new that lets the CPU affect either has to invoke it too. Moving the access by even one dot breaks the `ppu_vbl_nmi` test ROMs, and by one cycle those of `apu_test`, all of which pass.
 
-`CPU.Core.IRQ` is the IRQ line. Nothing is connected to it yet; the APU and mappers such as MMC3 would be.
+`CPU.Core.IRQ` is the IRQ line, which stays set until the cause is acknowledged. Only the APU is connected to it; mappers such as MMC3 would be.
 
 Every `Start()` reloads the ROM and creates a new `Machine`. This is required: the PPU registers its handlers on the mapper with `Dictionary.Add`, so attaching a second PPU to the same mapper throws.
 
@@ -57,7 +57,7 @@ This is the key design idea. The CPU and the PPU hold the same `IMapper` and cal
 
 PPU registers are **interceptors**: the `PPU.Core` constructor registers a delegate per address, and the mapper dispatches to it. The CPU and PPU therefore never reference each other. OAM DMA follows the same route: a write to `$4014` reaches the PPU's interceptor, which calls `Machine.DMATransfer`, which copies from CPU memory and queues 513 or 514 idle CPU cycles.
 
-`CPU/Memory.cs` handles `$4000-$4017` itself and forwards only `$4014`. `$4016` is controller 1 (`$40` or `$41`, as its upper bits aren't connected); everything else in the range ignores writes and reads as open bus (`$40`), except `$4015`, which reads as 0.
+`CPU/Memory.cs` handles `$4000-$4017` itself and forwards only `$4014`. `$4016` is controller 1 (`$40` or `$41`, as its upper bits aren't connected). The rest are the registers of the APU, which is on the same chip as the CPU and so isn't connected through the mapper. Only `$4015` can be read, the others return open bus (`$40`).
 
 The mapper also owns `NametableMirroring`, which `PPU/Memory.cs` consults on every VRAM access because MMC1 changes it at runtime.
 
@@ -86,14 +86,11 @@ A dot-based renderer: each `Tick()` advances one dot, derives scanline and cycle
 
 To add a mapper, extend `MapperBase`, implement `IMapper`, and add it to the switch in `LoadROM`. Each mapper repeats the full address decode, including interceptor dispatch for reads `<= $3FFF` and writes `<= $3FFF || == $4014`. Without that dispatch the PPU registers stop working. Addresses with nothing connected return `ReadOpenBus(offset)` and ignore writes; games do touch them, so throwing there ends emulation.
 
-### APU (`APU/`): not connected
+### APU (`APU/Core.cs`)
 
-The channel classes only decode register bits. Nothing instantiates `APU.Core`, and no samples are generated or exposed. Connecting it requires all of:
+`Core` decodes the registers and ticks once per CPU cycle, at the start of the cycle. `Channels/` has a class for each channel, which are built from the parts in `Units/`. `FrameCounter` is the clock that drives those parts.
 
-- constructing it in `Machine`
-- forwarding `$4000-$4013` (plus `$4015` and `$4017`) from `CPU/Memory.cs`
-- extending the interceptor dispatch range in every mapper
-- fixing `Pulse.Write`, which subtracts `$4000` even for pulse 2 at `$4004` and so indexes out of range
+It doesn't produce any sound yet: the channels only keep track of how long their notes last. The DMC isn't connected.
 
 ### Threading and buffers
 
@@ -138,4 +135,6 @@ After changing the CPU, compare it against two outside references. Both match, c
 
 The running list. Check here first when a game misbehaves, add any new defect you find, and delete each entry in the commit that fixes it. Names in parentheses are the test ROMs that show the defect, from https://github.com/christopherpow/nes-test-roms.
 
+- A write to a length counter in the very cycle that it ticks should be applied after the tick, and ignored if it reloads a counter that's still running (`10.len_halt_timing` and `11.len_reload_timing` of `blargg_apu_2005.07.30`). One note in thousands could be off by 8 milliseconds.
+- An NMI during the 7 cycles of an IRQ or BRK should take over that interrupt, instead of waiting for the first instruction of its handler. A taken branch that stays on its page should check for interrupts a cycle earlier (`cpu_interrupts_v2`, parts 2, 3 and 5).
 - Instructions of one byte don't do their dummy read of the next byte, so code that runs inside the PPU registers misbehaves (`test_cpu_exec_space_ppuio`). No game is known to do this.

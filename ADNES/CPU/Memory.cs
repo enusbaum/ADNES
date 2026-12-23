@@ -10,7 +10,7 @@ namespace ADNES.CPU
     ///     We use this to handle the CPU specific memory map
     ///     https://wiki.nesdev.com/w/index.php/CPU_memory_map
     /// </summary>
-    internal class Memory(IMapper memoryMapper, IController controller)
+    internal class Memory(IMapper memoryMapper, IController controller, APU.Core apu)
     {
         /// <summary>
         ///    Internal CPU RAM (2kb)
@@ -26,9 +26,9 @@ namespace ADNES.CPU
         private const byte OpenBus = 0x40;
 
         /// <summary>
-        ///     Invoked before accessing anything that affects (or is affected by) the PPU, so it can catch up with the CPU
+        ///     Invoked before accessing anything that affects (or is affected by) the PPU or APU, so they can catch up with the CPU
         /// </summary>
-        public Action SynchronizePPU { get; set; }
+        public Action Synchronize { get; set; }
 
         /// <summary>
         ///     Reads a single byte from the specified offset in the memory address space
@@ -47,22 +47,24 @@ namespace ADNES.CPU
             //NES PPU Registers (Repeats every 8 bytes)
             if (offset <= 0x3FFF)
             {
-                SynchronizePPU?.Invoke();
+                Synchronize?.Invoke();
                 return memoryMapper.ReadByte(0x2000 + offset % 8);
             }
 
-            //NES APU & I/O Registers, followed by functionality that is normally disabled
-            if (offset <= 0x401F)
+            //APU Status, its other registers can only be written to
+            if (offset == 0x4015)
             {
-                return offset switch
-                {
-                    //APU status. The APU isn't connected, so none of its channels are playing.
-                    0x4015 => 0x0,
-                    //The controller is only connected to the lowest bits
-                    0x4016 => (byte)(OpenBus | controller.ReadController()),
-                    _ => OpenBus
-                };
+                Synchronize?.Invoke();
+                return apu.ReadStatus();
             }
+
+            //Controller, which is only connected to the lowest bits
+            if (offset == 0x4016)
+                return (byte)(OpenBus | controller.ReadController());
+
+            //Write-only registers, followed by functionality that is normally disabled
+            if (offset <= 0x401F)
+                return OpenBus;
 
             //Cartridge space: PRG ROM, PRG RAM, and mapper registers
             return memoryMapper.ReadByte(offset);
@@ -88,7 +90,7 @@ namespace ADNES.CPU
             //NES PPU Registers (repeats every 8 bytes and OAM register)
             if (offset <= 0x3FFF)
             {
-                SynchronizePPU?.Invoke();
+                Synchronize?.Invoke();
                 memoryMapper.WriteByte(0x2000 + (offset % 8), data);
                 return;
             }
@@ -96,22 +98,28 @@ namespace ADNES.CPU
             //OAM DMA
             if (offset == 0x4014)
             {
-                SynchronizePPU?.Invoke();
+                Synchronize?.Invoke();
                 memoryMapper.WriteByte(offset, data);
                 return;
             }
 
-            //NES APU & I/O Registers, followed by functionality that is normally disabled
+            //Controller
+            if (offset == 0x4016)
+            {
+                controller.SignalController(data);
+                return;
+            }
+
+            //APU Registers, followed by functionality that is normally disabled
             if (offset <= 0x401F)
             {
-                if (offset == 0x4016)
-                    controller.SignalController(data);
-
+                Synchronize?.Invoke();
+                apu.Write(offset, data);
                 return;
             }
 
             //Cartridge space: PRG ROM, PRG RAM, and mapper registers, which can switch the CHR bank or nametable mirroring
-            SynchronizePPU?.Invoke();
+            Synchronize?.Invoke();
             memoryMapper.WriteByte(offset, data);
         }
 

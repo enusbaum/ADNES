@@ -15,7 +15,6 @@ namespace ADNES.Tests.CPU
         public void ADC_Immediate()
         {
             var mapper = new NROM([0x69, 0x01], null);
-            var memory = new Memory(mapper, null);
             var cpu = new Core(mapper);
 
             cpu.Tick();
@@ -37,7 +36,6 @@ namespace ADNES.Tests.CPU
         public void ADC_Immediate_Carry()
         {
             var mapper = new NROM([0x69, 0x02], null);
-            var memory = new Memory(mapper, null);
             var cpu = new Core(mapper) { A = 0xFF };
             cpu.Tick();
 
@@ -58,7 +56,6 @@ namespace ADNES.Tests.CPU
         public void ADC_Immediate_Carry_Zero()
         {
             var mapper = new NROM([0x69, 0x81], null);
-            var memory = new Memory(mapper, null);
             var cpu = new Core(mapper) { A = 0x7F };
 
             cpu.Tick();

@@ -1,44 +1,33 @@
-﻿namespace ADNES.APU.Channels
+﻿using ADNES.APU.Units;
+using ADNES.Common.Extensions;
+
+namespace ADNES.APU.Channels
 {
     /// <summary>
-    ///     The NES APU triangle channel generates a pseudo-triangle wave. This class can be used to represent the triangle channel.
+    ///     Triangle channel, which plays a triangle wave. Most games use it for bass.
     ///
-    ///     Because the NES Triangle Channel Registers are write only, we accept data written to the registers and then expose the parsed values
-    ///     of those registers to be read by ADNES and emulated as audio.
+    ///     https://www.nesdev.org/wiki/APU_Triangle
     /// </summary>
     internal class Triangle
     {
+        public readonly LengthCounter LengthCounter = new();
 
         /// <summary>
-        ///     Represents the 4 bytes of a Triangle Channel within the NES APU.
-        ///
-        ///     Address $4009 (byte 1) is not used by the Triangle Channel.
+        ///     Handles a write to one of the channel's registers
         /// </summary>
-        private byte[] registers = new byte[4];
-
-        //Expose parsed Triangle Channel register values
-        //$4008 Values
-        public bool LengthCounterHalt { get { return (registers[0] & 0x80) != 0; } }
-        public byte LinearCounter { get { return (byte)(registers[0] & 0x7F); } }
-
-        //$400A Values (Timer Low)
-        public byte TimerLow { get { return registers[2]; } }
-
-        //$400B Values (Length Counter and Timer High)
-        public byte LengthCounter { get { return (byte)((registers[3] & 0xF8) >> 3); } }
-        public byte TimerHigh { get { return (byte)(registers[3] & 0x07); } }
-
-        //Combined Timer Vaules
-        public ushort Timer { get { return (ushort)((TimerHigh << 8) | TimerLow); } }
-
-        /// <summary>
-        ///    Writes a value to the Triangle Channel registers.
-        /// </summary>
-        /// <param name="address"></param>
+        /// <param name="register">0 to 3, for $4008-$400B</param>
         /// <param name="value"></param>
-        public void Write(int address, byte value)
+        public void Write(int register, byte value)
         {
-            registers[address - 0x4008] = value;
+            switch (register)
+            {
+                case 0:
+                    LengthCounter.IsHalted = value.IsBitSet(7);
+                    break;
+                case 3:
+                    LengthCounter.Load(value >> 3);
+                    break;
+            }
         }
     }
 }

@@ -92,11 +92,12 @@ namespace ADNES.CPU
         /// </summary>
         /// <param name="memoryMapper">Cartridge Memory Mapper</param>
         /// <param name="controller">NES Controller (Player 1)</param>
-        public Core(IMapper memoryMapper, IController controller = null)
+        /// <param name="apu">Audio Processing Unit, which is on the same chip as the CPU</param>
+        public Core(IMapper memoryMapper, IController controller = null, APU.Core apu = null)
         {
             Status = new CPUStatus();
             Instruction = new InstructionMetadata();
-            CPUMemory = new Memory(memoryMapper, controller);
+            CPUMemory = new Memory(memoryMapper, controller, apu ?? new APU.Core());
 
             //Setup CPU Instructions
             //We use the Instructions Array to contain Metadata for each instruction (# of Cycles, OpCode, Addressing Mode, etc), including the Method to call for execution

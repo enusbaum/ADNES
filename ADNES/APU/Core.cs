@@ -1,63 +1,103 @@
 ﻿using ADNES.APU.Channels;
-using ADNES.Cartridge.Mappers;
+using ADNES.Common.Extensions;
 
 namespace ADNES.APU
 {
+    /// <summary>
+    ///     Emulated Audio Processing Unit (APU), which is on the same chip as the CPU
+    ///
+    ///     It has 5 channels, each of which plays one sound at a time.
+    ///
+    ///     https://www.nesdev.org/wiki/APU
+    /// </summary>
     internal class Core
     {
-        /// <summary>
-        ///     APU Memory Space
-        /// </summary>
-        public IMapper SystemMemory;
+        private readonly Pulse _pulse1 = new();
+        private readonly Pulse _pulse2 = new();
+        private readonly Triangle _triangle = new();
+        private readonly Noise _noise = new();
+        private readonly FrameCounter _frameCounter = new();
 
         /// <summary>
-        ///     NES APU Pulse Channel 1
+        ///     Alternates every CPU cycle, as parts of the APU run at half the speed of the CPU
         /// </summary>
-        private readonly Pulse PulseRegister1;
+        private bool _isOddCycle;
 
         /// <summary>
-        ///     NES APU Pulse Channel 2
+        ///     Whether the APU is requesting an interrupt
         /// </summary>
-        private readonly Pulse PulseRegister2;
+        public bool IRQ => _frameCounter.IRQ;
 
         /// <summary>
-        ///     NES APU Triangle Channel
+        ///     Handles a write to one of the registers at $4000-$4013, $4015 and $4017
         /// </summary>
-        private readonly Triangle TriangleRegister;
-
-        /// <summary>
-        ///     NES APU Noise Channel
-        /// </summary>
-        private readonly Noise NoiseRegister;
-
-        /// <summary>
-        ///     NES APU DMC Channel
-        /// </summary>
-        private readonly DMC DMCRegister;
-
-        public Core(IMapper memoryMapper)
+        /// <param name="offset"></param>
+        /// <param name="value"></param>
+        public void Write(int offset, byte value)
         {
-            SystemMemory = memoryMapper;
+            var register = offset % 4;
 
-            PulseRegister1 = new Pulse();
-            PulseRegister2 = new Pulse();
-            TriangleRegister = new Triangle();
-            NoiseRegister = new Noise();
-            DMCRegister = new DMC();
+            switch (offset)
+            {
+                case <= 0x4003:
+                    _pulse1.Write(register, value);
+                    break;
+                case <= 0x4007:
+                    _pulse2.Write(register, value);
+                    break;
+                case <= 0x400B:
+                    _triangle.Write(register, value);
+                    break;
+                case <= 0x400F:
+                    _noise.Write(register, value);
+                    break;
+                case 0x4015:
+                    _pulse1.LengthCounter.IsEnabled = value.IsBitSet(0);
+                    _pulse2.LengthCounter.IsEnabled = value.IsBitSet(1);
+                    _triangle.LengthCounter.IsEnabled = value.IsBitSet(2);
+                    _noise.LengthCounter.IsEnabled = value.IsBitSet(3);
+                    break;
+                case 0x4017:
+                    _frameCounter.Write(value, _isOddCycle);
+                    break;
+            }
+        }
 
-            //Register Memory Interceptors for APU Pulse Channel 1 and 2
-            SystemMemory.RegisterWriteInterceptor(PulseRegister1.Write, 0x4000, 0x4003);
-            SystemMemory.RegisterWriteInterceptor(PulseRegister2.Write, 0x4004, 0x4007);
+        /// <summary>
+        ///     Handles a read of $4015, the only register that can be read. It tells which channels are playing and whether an
+        ///     interrupt is requested, and acknowledges that of the frame counter.
+        /// </summary>
+        /// <returns></returns>
+        public byte ReadStatus()
+        {
+            var status = 0;
+            if (_pulse1.LengthCounter.IsActive) status |= 1 << 0;
+            if (_pulse2.LengthCounter.IsActive) status |= 1 << 1;
+            if (_triangle.LengthCounter.IsActive) status |= 1 << 2;
+            if (_noise.LengthCounter.IsActive) status |= 1 << 3;
+            if (_frameCounter.IRQ) status |= 1 << 6;
 
-            //Register Memory Interceptors for APU Triangle Channel
-            SystemMemory.RegisterWriteInterceptor(TriangleRegister.Write, 0x4008, 0x400B);
+            _frameCounter.AcknowledgeIRQ();
 
-            //Register Memory Interceptors for APU Noise Channel
-            SystemMemory.RegisterWriteInterceptor(NoiseRegister.Write, 0x400C, 0x400F);
+            return (byte)status;
+        }
 
-            //Register Memory Interceptors for APU DMC Channel
-            SystemMemory.RegisterWriteInterceptor(DMCRegister.Write, 0x4010, 0x4013);
+        /// <summary>
+        ///     Advances one CPU cycle
+        /// </summary>
+        public void Tick()
+        {
+            _isOddCycle = !_isOddCycle;
 
+            _frameCounter.Tick();
+
+            if (_frameCounter.IsHalfFrame)
+            {
+                _pulse1.LengthCounter.Tick();
+                _pulse2.LengthCounter.Tick();
+                _triangle.LengthCounter.Tick();
+                _noise.LengthCounter.Tick();
+            }
         }
     }
 }

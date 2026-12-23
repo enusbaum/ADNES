@@ -1,42 +1,33 @@
-﻿namespace ADNES.APU.Channels
+﻿using ADNES.APU.Units;
+using ADNES.Common.Extensions;
+
+namespace ADNES.APU.Channels
 {
     /// <summary>
-    ///     The NES APU has a Noise Channel, which generates a pseudo-random sequence of bits. This class can be used to represent the noise channel.
+    ///     Noise channel, which most games use for drums and sound effects such as explosions
     ///
-    ///     Because the NES Noise Channel Registers are write only, we accept data written to the registers and then expose the parsed values
-    ///     of those registers to be read by ADNES and emulated as audio.
+    ///     https://www.nesdev.org/wiki/APU_Noise
     /// </summary>
     internal class Noise
     {
-        /// <summary>
-        ///     Represents the 4 bytes of a Noise Channel within the NES APU.
-        ///
-        ///     $400D (byte 1) is not used by the Noise Channel.
-        /// </summary>
-        private byte[] registers = new byte[4];
-
-        //Expose parsed Noise Channel register values
-        //$400C Values
-        public bool LengthCounterHalt { get { return (registers[0] & 0x20) != 0; } }
-        public bool ConstantVolume { get { return (registers[0] & 0x10) != 0; } }
-        public byte Volume { get { return (byte)(registers[0] & 0x0F); } }
-
-        //$400E Values (Envelope)
-        public bool LoopNoise { get { return (registers[2] & 0x20) != 0; } }
-        public byte NoisePeriod { get { return (byte)(registers[2] & 0x0F); } }
-
-        //$400F Values (Length Counter Load)
-        public byte LengthCounter { get { return (byte)((registers[3] & 0xF8) >> 3); } }
-
+        public readonly LengthCounter LengthCounter = new();
 
         /// <summary>
-        ///    Writes a value to the Noise Channel registers.
+        ///     Handles a write to one of the channel's registers
         /// </summary>
-        /// <param name="address"></param>
+        /// <param name="register">0 to 3, for $400C-$400F</param>
         /// <param name="value"></param>
-        public void Write(int address, byte value)
+        public void Write(int register, byte value)
         {
-            registers[address - 0x400C] = value;
+            switch (register)
+            {
+                case 0:
+                    LengthCounter.IsHalted = value.IsBitSet(5);
+                    break;
+                case 3:
+                    LengthCounter.Load(value >> 3);
+                    break;
+            }
         }
     }
 }

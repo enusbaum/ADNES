@@ -17,13 +17,14 @@ namespace ADNES.Tests.CPU
     {
         private readonly RecordingMapper _mapper = new();
         private readonly NESController _controller = new();
+        private readonly ADNES.APU.Core _apu = new();
         private readonly Memory _memory;
 
         public Memory_Tests()
         {
-            _memory = new Memory(_mapper, _controller)
+            _memory = new Memory(_mapper, _controller, _apu)
             {
-                SynchronizePPU = () => _mapper.Log.Add("Synchronize")
+                Synchronize = () => _mapper.Log.Add("Synchronize")
             };
         }
 
@@ -89,6 +90,7 @@ namespace ADNES.Tests.CPU
         [DataRow(0x4000)]
         [DataRow(0x4013)]
         [DataRow(0x4015)]
+        [DataRow(0x4016)]
         [DataRow(0x4017)]
         [DataRow(0x4018)]
         [DataRow(0x401F)]
@@ -97,7 +99,35 @@ namespace ADNES.Tests.CPU
             _memory.ReadByte(address);
             _memory.WriteByte(address, 0x99);
 
-            Assert.AreEqual(0, _mapper.Log.Count);
+            CollectionAssert.DoesNotContain(_mapper.Log, $"Read {address:X4}");
+            CollectionAssert.DoesNotContain(_mapper.Log, $"Write {address:X4} 99");
+        }
+
+        /// <summary>
+        ///     The APU has to catch up with the CPU before each access
+        /// </summary>
+        [TestMethod]
+        public void APURegisters_ReachTheAPU()
+        {
+            _memory.WriteByte(0x4015, 0x02);
+            _memory.WriteByte(0x4007, 0x00);
+
+            Assert.AreEqual(0x02, _memory.ReadByte(0x4015));
+            CollectionAssert.AreEqual(new[] { "Synchronize", "Synchronize", "Synchronize" }, _mapper.Log);
+        }
+
+        /// <summary>
+        ///     Reads of $4017 belong to the second controller, but writes to the APU
+        /// </summary>
+        [TestMethod]
+        public void FrameCounter_WritesReachTheAPU()
+        {
+            _memory.WriteByte(0x4017, 0x40);
+
+            for (var i = 0; i < 100_000; i++)
+                _apu.Tick();
+
+            Assert.IsFalse(_apu.IRQ);
         }
 
         [TestMethod]
