@@ -11,7 +11,11 @@ namespace ADNES.Tests.PPU
     [TestClass]
     public class Core_Tests
     {
+        private const int PPUCTRL = 0x2000;
         private const int PPUMASK = 0x2001;
+        private const int PPUADDR = 0x2006;
+        private const int PPUDATA = 0x2007;
+        private const byte IncrementBy32 = 0x04;
         private const byte ShowBackground = 0x08;
 
         /// <summary>
@@ -27,6 +31,58 @@ namespace ADNES.Tests.PPU
 
             ppu.FrameReady = false;
             return ppu.Cycles - start;
+        }
+
+        private static void SetVRAMAddress(NROM mapper, int address)
+        {
+            mapper.WriteByte(PPUADDR, (byte)(address >> 8));
+            mapper.WriteByte(PPUADDR, (byte)address);
+        }
+
+        [TestMethod]
+        [DataRow(0x4005, 0x0005)]
+        [DataRow(0x6123, 0x2123)]
+        [DataRow(0xFF01, 0x3F01)]
+        public void PPUDATA_Write_WrapsAddressTo14Bits(int address, int expectedAddress)
+        {
+            var mapper = new NROM(new byte[1], null);
+            var ppu = new Core(mapper, (oam, _, _) => oam);
+
+            SetVRAMAddress(mapper, address);
+            mapper.WriteByte(PPUDATA, 0x2A);
+
+            Assert.AreEqual(0x2A, ppu.PPUMemory.ReadByte(expectedAddress));
+        }
+
+        [TestMethod]
+        [DataRow((byte)0, 0x3FFF, 0x0000)]
+        [DataRow(IncrementBy32, 0x3FF0, 0x0010)]
+        public void PPUDATA_Write_IncrementWrapsPastEndOfMemory(byte ctrl, int address, int expectedAddress)
+        {
+            var mapper = new NROM(new byte[1], null);
+            var ppu = new Core(mapper, (oam, _, _) => oam);
+            mapper.WriteByte(PPUCTRL, ctrl);
+
+            SetVRAMAddress(mapper, address);
+            mapper.WriteByte(PPUDATA, 0x11);
+            mapper.WriteByte(PPUDATA, 0x22);
+
+            Assert.AreEqual(0x22, ppu.PPUMemory.ReadByte(expectedAddress));
+        }
+
+        [TestMethod]
+        public void PPUDATA_Read_IncrementWrapsPastEndOfMemory()
+        {
+            var mapper = new NROM(new byte[1], [0x12, 0x34]);
+            _ = new Core(mapper, (oam, _, _) => oam);
+            SetVRAMAddress(mapper, 0x3FFF);
+
+            //The first read below $3F00 returns what was left in the read buffer
+            mapper.ReadByte(PPUDATA);
+            mapper.ReadByte(PPUDATA);
+
+            Assert.AreEqual(0x12, mapper.ReadByte(PPUDATA));
+            Assert.AreEqual(0x34, mapper.ReadByte(PPUDATA));
         }
 
         [TestMethod]

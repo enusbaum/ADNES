@@ -69,6 +69,11 @@ namespace ADNES.PPU
         private const int MaxScanline = 261;
 
         /// <summary>
+        ///     The PPU address bus is 14 bits wide. PPUADDR holds more than that because it's also used to track scrolling
+        /// </summary>
+        private const int VRAMAddressMask = 0x3FFF;
+
+        /// <summary>
         ///     Signals that there is a frame in the buffer ready for rendering
         /// </summary>
         public bool FrameReady;
@@ -196,7 +201,7 @@ namespace ADNES.PPU
                 _registerPPUADDR = value;
                 if (_writeOrderToggle == 0)
                 {
-                    _registerPPUSCROLL = (_registerPPUSCROLL & 0x00FF) | (value << 8);
+                    _registerPPUSCROLL = (_registerPPUSCROLL & 0x00FF) | ((value & 0x3F) << 8);
                     _writeOrderToggle = 1;
                 }
                 else
@@ -210,17 +215,18 @@ namespace ADNES.PPU
             //PPUDATA ($2007, READ)
             memoryMapper.RegisterReadInterceptor(delegate
             {
-                var data = PPUMemory.ReadByte(_registerPPUADDR);
+                var address = _registerPPUADDR & VRAMAddressMask;
+                var data = PPUMemory.ReadByte(address);
 
                 // Buffered read emulation
                 // https://wiki.nesdev.com/w/index.php/PPU_registers#The_PPUDATA_read_buffer_.28post-fetch.29
-                if (_registerPPUADDR < 0x3F00)
+                if (address < 0x3F00)
                 {
                     (_registerPPUDATABuffer, data) = (data, _registerPPUDATABuffer);
                 }
                 else
                 {
-                    _registerPPUDATABuffer = PPUMemory.ReadByte(_registerPPUADDR - 0x1000);
+                    _registerPPUDATABuffer = PPUMemory.ReadByte(address - 0x1000);
                 }
 
                 //Increment PPU VRAM Address depending on VRAMAddressIncrement Flag
@@ -238,7 +244,7 @@ namespace ADNES.PPU
             {
                 UpdatePPUSTATUSRegister(value);
 
-                PPUMemory.WriteByte(_registerPPUADDR, value);
+                PPUMemory.WriteByte(_registerPPUADDR & VRAMAddressMask, value);
 
                 //Increment PPU VRAM Address depending on VRAMAddressIncrement Flag
                 _registerPPUADDR +=

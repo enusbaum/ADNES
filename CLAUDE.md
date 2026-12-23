@@ -121,7 +121,6 @@ Stores, transfers, SBC, PLP, SEC/SED/SEI and all undocumented opcodes have no un
 The running list. Check here first when a game misbehaves, add any new defect you find, and delete each entry in the commit that fixes it.
 
 **Games fail to run**
-- `$2007` access uses the VRAM address unmasked, so an address of `$4000` or higher, including one reached by auto-increment, throws. Hardware wraps it to 14 bits.
 - Indexed addressing past `$FFFF` throws instead of wrapping to `$0000`. Only a base of exactly `$FFFF` indexed by Y is handled, and that fails when Y is 0.
 
 **Timing**
