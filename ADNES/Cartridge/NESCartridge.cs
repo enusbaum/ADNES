@@ -23,7 +23,6 @@ namespace ADNES.Cartridge
         private byte _prgRomBanks;
         private byte[] _chrRom;
         private byte _chrRomBanks;
-        private byte[] _prgRam;
         private bool UsesCHRRAM;
         private NametableMirroring _nametableMirroring;
 
@@ -57,19 +56,10 @@ namespace ADNES.Cartridge
             //Setup Memory
             _prgRomBanks = ROM[4];
             var prgROMSize = _prgRomBanks * 16384;
-            _prgRom = new byte[prgROMSize];
 
             _chrRomBanks = ROM[5];
-            var chrROMSize = _chrRomBanks * 8192; //0 denotes default 8k
+            var chrROMSize = _chrRomBanks * 8192;
             UsesCHRRAM = _chrRomBanks == 0;
-            if (UsesCHRRAM)
-            {
-                _chrRom = new byte[8192];
-            }
-            else
-            {
-                _chrRom = new byte[chrROMSize];
-            }
 
             //Set Flags6
             Flags6 = ROM[6];
@@ -84,18 +74,17 @@ namespace ADNES.Cartridge
             //Set Flags7
             Flags7 = ROM[7];
 
-            var prgRAMSize = ROM[8] == 0 ? 8192 : ROM[8] * 8192; //0 denotes default 8k
-            _prgRam = new byte[prgRAMSize];
-
             //Load PRG ROM
             _prgRom = ROM.Slice(prgROMOffset, prgROMSize).ToArray();
 
-            //Load CHR ROM (if there isn't any, _chrRom remains the empty 8k allocated above as CHR RAM)
-            if (!UsesCHRRAM)
-                _chrRom = ROM.Slice(prgROMOffset + prgROMSize, chrROMSize).ToArray();
+            //Load CHR ROM (if there isn't any, the cartridge has 8k of CHR RAM instead)
+            _chrRom = UsesCHRRAM ? new byte[8192] : ROM.Slice(prgROMOffset + prgROMSize, chrROMSize).ToArray();
 
             //Load Proper Mapper
-            var mapperNumber = Flags7 & 0xF0 | (Flags6 >> 4 & 0xF);
+            var mapperNumber = Flags6 >> 4;
+            if (IsFlags7Valid(ROM))
+                mapperNumber |= Flags7 & 0xF0;
+
             MemoryMapper = mapperNumber switch
             {
                 0 => new NROM(_prgRom, UsesCHRRAM ? null : _chrRom, _nametableMirroring),
@@ -106,6 +95,26 @@ namespace ADNES.Cartridge
             };
 
             return true;
+        }
+
+        /// <summary>
+        ///     Flags 7 was added to the format later on. Until then some tools wrote text to the unused part of the header (such
+        ///     as "DiskDude!"), which isn't part of the mapper number.
+        ///
+        ///     https://www.nesdev.org/wiki/INES#Variant_comparison
+        /// </summary>
+        /// <param name="ROM"></param>
+        /// <returns></returns>
+        private static bool IsFlags7Valid(ReadOnlySpan<byte> ROM)
+        {
+            return (ROM[7] & 0x0C) switch
+            {
+                //NES 2.0, which uses the entire header
+                0x08 => true,
+                //iNES doesn't use the last 4 bytes, so if there's something in them it's text
+                0x00 => ROM[12..16].IndexOfAnyExcept((byte)0) == -1,
+                _ => false
+            };
         }
     }
 }
