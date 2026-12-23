@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+
+		<!-- Needed to pass frames and sound to JavaScript -->
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+		<!-- Lets index.html refer to files that have a hash in their name -->
+		<OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+
+		<!-- Serves index.html at the root -->
+		<StaticWebAssetSpaFallbackEnabled>true</StaticWebAssetSpaFallbackEnabled>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
+
+	<!--
+		Compiles all code to WebAssembly ahead of time, instead of interpreting it in the browser. That's over 30 times as fast,
+		and without it games run at a fraction of their speed. It takes a minute or two and needs the wasm-tools workload, so it
+		only happens when publishing.
+	-->
+	<PropertyGroup Condition="'$(Configuration)' == 'Release'">
+		<RunAOTCompilation>true</RunAOTCompilation>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.0" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.Gateway" Version="11.0.0" PrivateAssets="all" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\ADNES\ADNES.csproj" />
+	</ItemGroup>
+</Project>

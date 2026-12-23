@@ -2,10 +2,11 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-ADNES ("Another dotnet NES Emulator") is a C# NES emulator shipped as a NuGet library. There is no executable or UI: a host application passes in an iNES ROM and delegates, and receives 256x240 frames and, if it wants, sound. The code aims to balance readability (it is meant to be learned from) with performance.
+ADNES ("Another dotnet NES Emulator") is a C# NES emulator shipped as a NuGet library. The library has no UI: a host application passes in an iNES ROM and delegates, and receives 256x240 frames and, if it wants, sound. The code aims to balance readability (it is meant to be learned from) with performance.
 
 - `ADNES/`: the library, with no package dependencies
 - `ADNES.Tests/`: MSTest project; folders mirror the library
+- `ADNES.Demo/`: Blazor WebAssembly page that runs the library in a browser
 
 ## Commands
 
@@ -16,7 +17,7 @@ dotnet test --filter "FullyQualifiedName~ADC_Tests"      # one test class
 dotnet test --filter "Name=BCC_CarryClear_PageBoundary"  # one test
 ```
 
-Both projects target `net11.0`.
+All projects target `net11.0`. The README has the commands to publish and serve the demo.
 
 There is no lint step. Format only the lines you touch: `.editorconfig` asks for CRLF while files are committed as LF, so running `dotnet format` on macOS/Linux rewrites every line in the repo.
 
@@ -101,6 +102,15 @@ Every cycle, `Mixer` combines the outputs of the channels and `Output/AudioOutpu
 - The host's delegate runs synchronously on the emulation thread, so a slow delegate slows emulation.
 - Every frame passes the same live `FrameBuffer` array. `ColorHelper` and `BitmapHelper` also return shared static buffers. Hosts must copy anything they keep. The audio samples are a new array each time.
 - Exceptions in the loop, the delegate included, are swallowed by the unobserved task: frames stop while `IsRunning` stays `true`. When a ROM "hangs" or shows nothing, inspect `EmulatorTask.Exception` or drive `CPU.Core` directly to see the exception.
+
+## Demo
+
+`App.razor.cs` connects the public API of `Emulator` to the page, and `browser.js` does what .NET can't: drawing, playing sound and listening to the keyboard. It's the quickest way to try a real game.
+
+- Only a published Release build is compiled ahead of time, and runs at hundreds of frames per second. The interpreter that `dotnet run` uses manages 12 to 20, so never judge speed or sound by it. Release needs the `wasm-tools` workload; CI builds Debug and does without.
+- The browser has one thread, so anything that blocks throws or freezes the page. This goes for the library as well.
+- Sound is scheduled 60 ms ahead, and only plays once the user has clicked or pressed a key.
+- There are no automated tests. After changing it, load a ROM and try the buttons, pause, power and reset.
 
 ## Tests
 

@@ -1,0 +1,60 @@
+@* The artwork is the user interface. The position of every area is in pixels of its picture. *@
+
+<main class="@(IsOn ? "on" : "off")">
+    <section class="television" aria-label="Television">
+        <canvas id="screen" width="@Emulator.Width" height="@Emulator.Height"></canvas>
+
+        @if (!IsOn)
+        {
+            <InputFile class="rom" accept=".nes" OnChange="InsertCartridge" aria-label="Choose a ROM" />
+            <div class="prompt" aria-hidden="true">
+                <strong>Choose a ROM</strong>
+                <span>or drop a .nes file here</span>
+            </div>
+        }
+        else
+        {
+            <button class="pause" @onclick="TogglePause" aria-label="@(IsPaused ? "Continue" : "Pause")">
+                @if (IsPaused)
+                {
+                    <span class="prompt">
+                        <strong>Paused</strong>
+                        <span>Click to continue</span>
+                    </span>
+                }
+            </button>
+        }
+    </section>
+
+    <section class="hardware">
+        <div class="console">
+            <img src="console.png" alt="" />
+            <InputFile class="area rom" style="--left: 160; --top: 0; --right: 780; --bottom: 135" accept=".nes" OnChange="InsertCartridge" aria-label="Choose a ROM" title="Choose a ROM" />
+            <span class="area light" style="--left: 146; --top: 264; --right: 163; --bottom: 280"></span>
+            <button class="area" style="--left: 182; --top: 247; --right: 280; --bottom: 296" @onclick="TogglePower" disabled="@(_emulator == null)" aria-label="Power" aria-pressed="@(IsOn ? "true" : "false")"></button>
+            <button class="area" style="--left: 300; --top: 247; --right: 401; --bottom: 296" @onclick="Reset" disabled="@(!IsOn)" aria-label="Reset"></button>
+        </div>
+
+        <p class="status" role="status">@(_problem ?? _status)</p>
+
+        <div class="controller">
+            <img src="controller.png" alt="" />
+            @foreach (var (button, area) in ControllerAreas)
+            {
+                <button class="area @(_pressedButtons.HasFlag(button) ? "pressed" : "")" style="@area" tabindex="-1" aria-label="@button"
+                        @onpointerdown="() => Press(button)"
+                        @onpointerup="() => Release(button)"
+                        @onpointerleave="() => Release(button)"
+                        @onpointercancel="() => Release(button)"></button>
+            }
+        </div>
+
+        <dl class="keys">
+            <div><dt>Move</dt><dd>arrow keys or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dd></div>
+            <div><dt>B</dt><dd><kbd>Z</kbd> or <kbd>,</kbd></dd></div>
+            <div><dt>A</dt><dd><kbd>X</kbd> or <kbd>.</kbd></dd></div>
+            <div><dt>Select</dt><dd><kbd>Shift</kbd></dd></div>
+            <div><dt>Start</dt><dd><kbd>Enter</kbd></dd></div>
+        </dl>
+    </section>
+</main>

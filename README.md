@@ -53,3 +53,24 @@ There are several properties that are updated during runtime to report the statu
 - `public long TotalCPUCycles` - The total number of CPU cycles that have been processed since the Emulator was started
 - `public long TotalPPUCycles` - The total number of PPU cycles that have been processed since the Emulator was started
 - `public long TotalFrames` - The total number of frames that have been rendered since the Emulator was started
+
+# Demo
+
+`ADNES.Demo` is a web page that runs ADNES in the browser, with sound, using Blazor WebAssembly. It's also an example of how to use ADNES in an application: `App.razor.cs` has everything that involves the Emulator.
+
+It has to be compiled ahead of time, because games run at a fraction of their speed otherwise. This needs an extra part of the .NET SDK, which you only have to install once:
+
+```
+dotnet workload install wasm-tools
+```
+
+Compiling takes a minute or two. The result is a folder of files that any web server can host, such as the one that comes with Python:
+
+```
+dotnet publish ADNES.Demo -c Release
+python3 -m http.server 5230 -d ADNES.Demo/bin/Release/net11.0/publish/wwwroot
+```
+
+Then open http://localhost:5230 and choose a ROM.
+
+`dotnet run --project ADNES.Demo` starts much faster and is fine for working on the page itself, but not for playing.
