@@ -58,10 +58,9 @@ namespace ADNES.PPU
 
         // OAM / Sprite rendering
         private byte[] _oamData;
-        private readonly byte[] _sprites;
-        private readonly int[] _spriteIndices;
-        private int _spriteIndex;
-        private int _countedSprites; //Sprites Counted During Evaluation
+        private readonly SpriteEvaluation _spriteEvaluation = new();
+        private readonly Sprite[] _sprites = new Sprite[SpriteEvaluation.MaxSprites]; //Sprites on the current scanline
+        private int _spriteCount;
 
         //Constants
         //https://wiki.nesdev.com/w/index.php/PPU_rendering
@@ -124,8 +123,6 @@ namespace ADNES.PPU
         {
             //Declare the things
             _oamData = new byte[256];
-            _sprites = new byte[32];
-            _spriteIndices = new int[8];
 
             PPUMemory = new Memory(memoryMapper);
 
@@ -302,8 +299,8 @@ namespace ADNES.PPU
             //Clear the Buffers
             Array.Clear(FrameBuffer, 0, FrameBuffer.Length);
             Array.Clear(_oamData, 0, _oamData.Length);
-            Array.Clear(_sprites, 0, _sprites.Length);
-            Array.Clear(_spriteIndices, 0, _spriteIndices.Length);
+            _spriteEvaluation.Start(0);
+            _spriteCount = 0;
 
             //Clear PPU Memory
             PPUMemory.Reset();
@@ -394,14 +391,11 @@ namespace ADNES.PPU
                 return;
             }
 
-            //We evaluate Sprites on cycle # 257
+            //Find the Sprites on the next scanline during cycles 65-256, then load them
+            if (_scanLineState.IsFlagSet(ScanLineStateFlags.Visible))
+                EvaluateSprites();
             if (_currentCycle == 257)
-            {
-                if (_scanLineState.IsFlagSet(ScanLineStateFlags.Visible))
-                    EvalSprites();
-                else
-                    _countedSprites = 0;
-            }
+                LoadSprites();
 
             //Time to render a Pixel?
             if (_scanLineState.IsFlagSet(ScanLineStateFlags.Visible) && _cycleState.IsFlagSet(CycleStateFlags.Visible))
@@ -471,40 +465,76 @@ namespace ADNES.PPU
         }
 
         /// <summary>
-        ///     Evaluates Sprites being rendered and retrieves data
+        ///     Looks for the Sprites on the next scanline, checking a byte of OAM every two cycles
         /// </summary>
-        private void EvalSprites()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private void EvaluateSprites()
         {
-            Array.Clear(_sprites, 0, _sprites.Length);
-            Array.Clear(_spriteIndices, 0, _spriteIndices.Length);
-
-            // 8x8 or 8x16 sprites
-            var h = _registerPPUCTRL.IsFlagSet(PPUCtrlFlags.SpriteSize) ? 15 : 7;
-
-            _countedSprites = 0;
-            int yPos = _currentScanline;
-
-            // Sprite evaluation starts at the current Data address and goes to the end of Data (256 bytes)
-            for (int i = _registerOAMADDR; i < 256; i += 4)
-            {
-                var spriteYTop = _oamData[i];
-                var offset = yPos - spriteYTop;
-
-                // If this sprite is on the next scanline, copy it to the _sprites array for rendering
-                if (offset <= h && offset >= 0)
-                {
-                    if (_countedSprites == 8)
-                    {
-                        _registerPPUSTATUS |= PPUStatusFlags.SpriteOverflow;
-                        break;
-                    }
-
-                    Array.Copy(_oamData, i, _sprites, _countedSprites * 4, 4);
-                    _spriteIndices[_countedSprites] = (i - _registerOAMADDR) / 4;
-                    _countedSprites++;
-                }
-            }
+            if (_currentCycle == 65)
+                _spriteEvaluation.Start(_registerOAMADDR);
+            else if (_currentCycle is > 65 and <= 256 && _currentCycle % 2 == 0 &&
+                     _spriteEvaluation.Step(_oamData, _currentScanline, SpriteHeight()))
+                _registerPPUSTATUS |= PPUStatusFlags.SpriteOverflow;
         }
+
+        /// <summary>
+        ///     Loads the Sprites that were found for the next scanline
+        /// </summary>
+        private void LoadSprites()
+        {
+            _spriteCount = _spriteEvaluation.Count;
+
+            for (var i = 0; i < _spriteCount; i++)
+                _sprites[i] = LoadSprite(i);
+
+            //None are found on the pre-render scanline, so there are never any on the first one
+            _spriteEvaluation.Start(0);
+        }
+
+        /// <summary>
+        ///     Loads the row of a Sprite's tile that's on the next scanline
+        ///
+        ///     https://www.nesdev.org/wiki/PPU_pattern_tables
+        /// </summary>
+        /// <param name="index">Index of the Sprite in secondary OAM</param>
+        private Sprite LoadSprite(int index)
+        {
+            var data = _spriteEvaluation.SecondaryOAM.AsSpan(index * SpriteEvaluation.BytesPerSprite,
+                SpriteEvaluation.BytesPerSprite);
+            var (y, tile, attributes, x) = (data[0], data[1], data[2], data[3]);
+
+            var height = SpriteHeight();
+            var row = (_currentScanline - y) % height;
+            if ((attributes & Sprite.FlipVertically) != 0)
+                row = height - 1 - row;
+
+            // The table of 8x8 sprites is selected in PPUCTRL, while 8x16 sprites use bit 0 of the tile
+            bool isTable1;
+            if (height == 8)
+            {
+                isTable1 = _registerPPUCTRL.IsFlagSet(PPUCtrlFlags.SpriteTableAddress);
+            }
+            else
+            {
+                isTable1 = (tile & 1) == 1;
+                tile &= 0xFE;
+
+                // The bottom half is the next tile, which starts 16 bytes after the first one
+                if (row >= 8)
+                    row += 8;
+            }
+
+            var patternAddress = (isTable1 ? 0x1000 : 0x0000) + tile * 16 + row;
+
+            return new Sprite(x, attributes, PPUMemory.ReadByte(patternAddress), PPUMemory.ReadByte(patternAddress + 8),
+                index == 0 && _spriteEvaluation.FoundSpriteZero);
+        }
+
+        /// <summary>
+        ///     Sprites are either 8x8 or 8x16
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private int SpriteHeight() => _registerPPUCTRL.IsFlagSet(PPUCtrlFlags.SpriteSize) ? 16 : 8;
 
         /// <summary>
         ///     Updates current Cycle counter and fires events based off of
@@ -567,40 +597,21 @@ namespace ADNES.PPU
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void RenderPixel()
         {
-            // Get pixel data (4 bits of tile shift register as specified by x)
-            var bgPixelData = GetBackgroundPixelData();
+            // Both hold the palette and color number, where color number 0 is transparent
+            var backgroundPixel = GetBackgroundPixelData();
+            var spritePixel = GetSpritePixelData(out var sprite);
+            var isBackgroundVisible = (backgroundPixel & 0x03) != 0;
+            var isSpriteVisible = (spritePixel & 0x03) != 0;
 
-            //Get pixel data for the Sprite (if one is present)
-            var spritePixelData = GetSpritePixelData();
+            // Set sprite zero hit flag, which hardware never does on the last pixel of the scanline (X = 255)
+            if (isBackgroundVisible && isSpriteVisible && sprite.IsSpriteZero && _currentCycle != 256)
+                _registerPPUSTATUS |= PPUStatusFlags.SpriteZeroHit;
 
-            //Determine if we loaded a sprite or if in fact we're rendering a background sprite
-            var isBackgroundColor = (spritePixelData & 0x03) == 0;
-
-            byte color;
-
-            if ((bgPixelData & 0x03) == 0)
-            {
-                color = isBackgroundColor ? LookupBackgroundColor(bgPixelData) : LookupSpriteColor(spritePixelData);
-            }
-            else
-            {
-                if (isBackgroundColor)
-                {
-                    color = LookupBackgroundColor(bgPixelData);
-                }
-                else
-                {
-                    // Both pixels opaque, choose depending on sprite priority
-
-                    // Set sprite zero hit flag, which hardware never does on the last pixel of the scanline (X = 255)
-                    if (_spriteIndices[_spriteIndex] == 0 && _currentCycle != 256)
-                        _registerPPUSTATUS |= PPUStatusFlags.SpriteZeroHit;
-
-                    // Get sprite priority
-                    var priority = (_sprites[_spriteIndex * 4 + 2] >> 5) & 1;
-                    color = priority == 1 ? LookupBackgroundColor(bgPixelData) : LookupSpriteColor(spritePixelData);
-                }
-            }
+            // The background covers the sprite if it's behind it
+            var isSpriteCovered = isBackgroundVisible && sprite.IsBehindBackground;
+            var color = isSpriteVisible && !isSpriteCovered
+                ? LookupSpriteColor(spritePixel)
+                : LookupBackgroundColor(backgroundPixel);
 
             //Write the pixel to the Frame Buffer
             FrameBuffer[_currentScanline * 256 + (_currentCycle - 1)] = color;
@@ -642,101 +653,30 @@ namespace ADNES.PPU
         ///
         ///     Returns 0x0 if there is no sprite at this cycle
         /// </summary>
+        /// <param name="sprite">Sprite that the Pixel belongs to</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private byte GetSpritePixelData()
+        private byte GetSpritePixelData(out Sprite sprite)
         {
             var xPos = _currentCycle - 1;
-            var yPos = _currentScanline - 1;
-
-            _spriteIndex = 0;
+            sprite = default;
 
             //Bail if the PPUMASK flags are set to not show sprites
             if (!_registerPPUMASK.IsFlagSet(PPUMaskFlags.ShowSprites)) return 0;
             if (!_registerPPUMASK.IsFlagSet(PPUMaskFlags.ShowSpritesInLeftMost) && xPos < 8) return 0;
 
-            // 8x8 sprites all come from the same pattern table as specified by a write to PPUCTRL
-            // 8x16 sprites come from a pattern table defined in their Data data
-            var currentSpritePatternTableOffset =
-                _registerPPUCTRL.IsFlagSet(PPUCtrlFlags.SpriteTableAddress) ? 0x1000 : 0x0000;
-
-            // Get sprite pattern bitfield
-            for (var i = 0; i < _countedSprites * 4; i += 4)
+            // The first sprite with a visible pixel is in front of the others
+            for (var i = 0; i < _spriteCount; i++)
             {
-                var offset = xPos - _sprites[i + 3];
+                var pixel = _sprites[i].GetPixel(xPos);
+                if ((pixel & 0x03) == 0) continue;
 
-                //Check if the sprite intersects 
-                if (offset <= 7 && offset >= 0)
-                {
-                    var yOffset = yPos - _sprites[i];
-
-                    byte patternIndex;
-
-                    // Set the pattern table and index according to whether or not sprites
-                    // ar 8x8 or 8x16
-                    if (_registerPPUCTRL.IsFlagSet(PPUCtrlFlags.SpriteSize))
-                    {
-                        currentSpritePatternTableOffset = (_sprites[i + 1] & 1) * 0x1000;
-                        patternIndex = (byte) (_sprites[i + 1] & 0xFE);
-                    }
-                    else
-                    {
-                        patternIndex = _sprites[i + 1];
-                    }
-
-                    var patternAddress = currentSpritePatternTableOffset + (patternIndex * 16);
-
-                    var flipHorizontal = (_sprites[i + 2] & 0x40) != 0;
-                    var flipVertical = (_sprites[i + 2] & 0x80) != 0;
-                    var colorNum = GetSpritePatternPixel(patternAddress, offset, yOffset, flipHorizontal, flipVertical);
-
-                    // Handle transparent sprites
-                    if (colorNum == 0)
-                        continue;
-
-                    var paletteNum = _sprites[i + 2] & 0x03;
-                    _spriteIndex = i / 4;
-                    return (byte) (((paletteNum << 2) | colorNum) & 0xF);
-                }
+                sprite = _sprites[i];
+                return pixel;
             }
 
             //No Sprite to Render
             return 0x0;
-        }
-
-        /// <summary>
-        ///     Looks up the color of the Pixel at the specific location in a sprite
-        /// </summary>
-        /// <param name="patternAddr">Address of the Sprite we're looking up</param>
-        /// <param name="xPos">X position of the Pixel in the Sprite</param>
-        /// <param name="yPos">Y position of the Pixel in the Sprite</param>
-        /// <param name="flipHoriz">Is the Sprite flipped horizontally?</param>
-        /// <param name="flipVert">Is the Sprite flipped vertically?</param>
-        /// <returns></returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        int GetSpritePatternPixel(int patternAddr, int xPos, int yPos, bool flipHoriz = false, bool flipVert = false)
-        {
-            var h = _registerPPUCTRL.IsFlagSet(PPUCtrlFlags.SpriteSize) ? 15 : 7;
-
-            // Flip x and y if needed
-            xPos = flipHoriz ? 7 - xPos : xPos;
-            yPos = flipVert ? h - yPos : yPos;
-
-            // First byte in bitfield, wrapping accordingly for y > 7 (8x16 sprites)
-            int yAddr;
-            if (yPos <= 7) yAddr = patternAddr + yPos;
-            else yAddr = patternAddr + 16 + (yPos - 8); // Go to next tile for 8x16 sprites
-
-            // Read the 2 bytes in the bitfield for the y coordinate
-            var pattern = new byte[2];
-            pattern[0] = PPUMemory.ReadByte(yAddr);
-            pattern[1] = PPUMemory.ReadByte(yAddr + 8);
-
-            // Extract correct bits based on x coordinate
-            var loBit = (pattern[0] >> (7 - xPos)) & 1;
-            var hiBit = (pattern[1] >> (7 - xPos)) & 1;
-
-            return ((hiBit << 1) | loBit) & 0x03;
         }
 
         /// <summary>

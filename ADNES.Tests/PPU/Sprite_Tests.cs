@@ -241,6 +241,71 @@ namespace ADNES.Tests.PPU
             Assert.AreEqual((byte)expectedFlag, (byte)(screen.Read(PPUSTATUS) & SpriteOverflow));
         }
 
+        /// <summary>
+        ///     Once 8 sprites are found, the PPU mistakenly moves on to another byte with each sprite it checks, so it compares
+        ///     tile numbers, attributes and X positions to the scanline as if they were Y positions
+        ///
+        ///     https://www.nesdev.org/wiki/PPU_sprite_evaluation#Sprite_overflow_bug
+        /// </summary>
+        [TestMethod]
+        [DataRow(8, 50, 0, 0, 0, true, DisplayName = "Sprite 8, Y position")]
+        [DataRow(9, 50, 0, 0, 0, false, DisplayName = "Sprite 9, Y position is missed")]
+        [DataRow(9, 255, 50, 0, 0, true, DisplayName = "Sprite 9, tile")]
+        [DataRow(10, 255, 0, 50, 0, true, DisplayName = "Sprite 10, attributes")]
+        [DataRow(11, 255, 0, 0, 50, true, DisplayName = "Sprite 11, X position")]
+        [DataRow(12, 50, 0, 0, 0, true, DisplayName = "Sprite 12, Y position again")]
+        public void Overflow_ChecksTheWrongBytesAfter8Sprites(int sprite, int y, int tile, int attributes, int x, bool expected)
+        {
+            var screen = new TestScreen();
+            for (var i = 0; i < 64; i++)
+                screen.SetSprite(i, x: 0, y: (byte)(i < 8 ? 50 : 255), tile: 0);
+            screen.SetSprite(sprite, (byte)x, (byte)y, (byte)tile, (byte)attributes);
+
+            screen.Render();
+            RunToVerticalBlank(screen);
+
+            Assert.AreEqual(expected, (screen.Read(PPUSTATUS) & SpriteOverflow) != 0);
+        }
+
+        /// <summary>
+        ///     The PPU starts looking on dot 65. It takes 8 dots for each sprite on the scanline and 2 for the others.
+        /// </summary>
+        [TestMethod]
+        [DataRow(0, 65 + 8 * 8 + 1, DisplayName = "First 9 sprites")]
+        [DataRow(10, 65 + 10 * 2 + 8 * 8 + 1, DisplayName = "After 10 other sprites")]
+        public void Overflow_IsReportedWhenThe9thSpriteIsFound(int firstSprite, int expectedDot)
+        {
+            var screen = new TestScreen();
+            for (var i = firstSprite; i < firstSprite + 9; i++)
+                screen.SetSprite(i, x: 0, y: 50, tile: 0);
+            screen.Render();
+
+            Tick(screen, 50 * 341 + expectedDot - 1);
+            Assert.AreEqual(0, screen.Read(PPUSTATUS) & SpriteOverflow);
+            Tick(screen, 1);
+            Assert.AreEqual(SpriteOverflow, (byte)(screen.Read(PPUSTATUS) & SpriteOverflow));
+        }
+
+        /// <summary>
+        ///     The tiles of the sprites on a scanline are read at the end of the one before
+        /// </summary>
+        [TestMethod]
+        public void PatternTable_ChangedDuringScanline_AppliesToTheNextOne()
+        {
+            var screen = new TestScreen();
+            screen.SetSolidTile(0, 1, color: 1);
+            screen.SetSolidTile(1, 1, color: 2);
+            screen.SetSprite(0, x: 100, y: 50, tile: 1);
+            screen.Render();
+
+            Tick(screen, 53 * 341 + 50);
+            screen.Write(PPUCTRL, SpritesFromTable1);
+            screen.RunFrame();
+
+            Assert.AreEqual(0x11, screen.Pixel(100, 53));
+            Assert.AreEqual(0x12, screen.Pixel(100, 54));
+        }
+
         [TestMethod]
         [DataRow(0, (int)SpriteZeroHit, DisplayName = "Sprite 0")]
         [DataRow(1, 0, DisplayName = "Another sprite")]

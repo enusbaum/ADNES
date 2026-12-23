@@ -78,5 +78,26 @@ namespace ADNES.Tests.PPU
 
             Assert.AreEqual((byte)expected, screen.Read(OAMDATA));
         }
+
+        /// <summary>
+        ///     The PPU starts looking for sprites at OAMADDR, which a game can change in the middle of a scanline
+        /// </summary>
+        [TestMethod]
+        [DataRow(1)]
+        [DataRow(2)]
+        [DataRow(3)]
+        public void OAMADDR_NotAtTheStartOfASprite_DoesNotEndEmulation(int address)
+        {
+            //Every byte of the last sprite is a Y position that's on the scanline
+            var screen = new TestScreen();
+            screen.SetSprite(63, x: 10, y: 10, tile: 10, attributes: 10);
+            screen.Render();
+
+            for (var i = 0; i < 341 * 12 + 20; i++)
+                screen.PPU.Tick();
+            screen.Write(OAMADDR, (byte)address);
+
+            screen.RunFrame();
+        }
     }
 }
