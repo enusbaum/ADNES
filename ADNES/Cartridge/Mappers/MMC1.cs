@@ -305,6 +305,12 @@ namespace ADNES.Cartridge.Mappers
                 default:
                     throw new ArgumentException("Invalid PRG Mode Specified");
             }
+
+            //Bits beyond the size of the ROM/RAM aren't connected, so the bank numbers wrap
+            _chrBank0Offset %= _chrRom.Length;
+            _chrBank1Offset %= _chrRom.Length;
+            _prgBank0Offset %= _prgRom.Length;
+            _prgBank1Offset %= _prgRom.Length;
         }
     }
 }

@@ -53,5 +53,15 @@ namespace ADNES.Tests.Cartridge.Mappers
             Assert.AreEqual(7, mapper.ReadByte(0xC000));
             Assert.AreEqual(7, mapper.ReadByte(0xFFFF));
         }
+
+        [TestMethod]
+        public void BankSelect_BeyondROMSize_WrapsToAvailableBanks()
+        {
+            var mapper = CreateMapper(prgBanks: 8);
+
+            mapper.WriteByte(0x8000, 0x0D);
+
+            Assert.AreEqual(5, mapper.ReadByte(0x8000));
+        }
     }
 }

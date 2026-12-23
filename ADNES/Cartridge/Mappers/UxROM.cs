@@ -104,7 +104,8 @@ namespace ADNES.Cartridge.Mappers
             //Bank Select
             if (offset >= 0x8000 && offset <= 0xFFFF)
             {
-                _prgBank0Offset = (data & 0x0F) * 0x4000;
+                //Bits beyond the size of the ROM aren't connected, so the bank number wraps
+                _prgBank0Offset = (data & 0x0F) * 0x4000 % _prgRom.Length;
                 return;
             }
 

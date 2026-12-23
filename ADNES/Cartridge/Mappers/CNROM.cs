@@ -103,7 +103,8 @@ namespace ADNES.Cartridge.Mappers
             //CHR Bank Select
             if (offset >= 0x8000 && offset <= 0xFFFF)
             {
-                _chrRomOffset = (data & 0x03) * 0x2000;
+                //Bits beyond the size of the ROM aren't connected, so the bank number wraps
+                _chrRomOffset = (data & 0x03) * 0x2000 % _chrRom.Length;
                 return;
             }
 
