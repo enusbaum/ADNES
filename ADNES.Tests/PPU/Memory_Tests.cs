@@ -37,6 +37,35 @@ namespace ADNES.Tests.PPU
         }
 
         [TestMethod]
+        [DataRow(0x3F00, 0xFF, 0x3F)]
+        [DataRow(0x3F1F, 0x40, 0x00)]
+        [DataRow(0x3F01, 0x2A, 0x2A)]
+        public void Palette_StoresOnlyThe6BitsOfAColor(int offset, int value, int expected)
+        {
+            var memory = CreateMemory(NametableMirroring.Horizontal);
+
+            memory.WriteByte(offset, (byte)value);
+
+            Assert.AreEqual((byte)expected, memory.ReadByte(offset));
+        }
+
+        [TestMethod]
+        [DataRow(0x3F10, 0x3F00)]
+        [DataRow(0x3F14, 0x3F04)]
+        [DataRow(0x3F18, 0x3F08)]
+        [DataRow(0x3F1C, 0x3F0C)]
+        [DataRow(0x3F20, 0x3F00)]
+        [DataRow(0x3FFF, 0x3F1F)]
+        public void Palette_MirroredAddressesShareMemory(int writeOffset, int readOffset)
+        {
+            var memory = CreateMemory(NametableMirroring.Horizontal);
+
+            memory.WriteByte(writeOffset, 0x2A);
+
+            Assert.AreEqual(0x2A, memory.ReadByte(readOffset));
+        }
+
+        [TestMethod]
         [DataRow(0x2000)]
         [DataRow(0x2400)]
         [DataRow(0x2800)]

@@ -128,7 +128,6 @@ The running list. Check here first when a game misbehaves, add any new defect yo
 - Scanlines are 342 dots instead of 341 because `_currentCycle` wraps to -1.
 
 **Rendering**
-- Palette writes are not masked to 6 bits, so `ColorHelper` throws `OverflowException` on values above `$3F`.
 
 **CPU and lifecycle**
 - BRK has `Length = 1`, so it lands one byte past its vector, and it pushes `PC` instead of `PC + 2`. `BRK_Tests` asserts the wrong landing address, so fix both together.

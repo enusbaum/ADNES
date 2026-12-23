@@ -65,7 +65,8 @@ namespace ADNES.PPU
                     return;
                 // Palette RAM addresses
                 case <= 0x3FFF:
-                    _paletteMemory[GetPaletteRamOffsetIndex(offset)] = data;
+                    // Palette RAM is only 6 bits wide
+                    _paletteMemory[GetPaletteRamOffsetIndex(offset)] = (byte)(data & 0x3F);
                     return;
                 default:
                     throw new Exception($"Invalid PPU Memory Write at address: {offset:X4}");
