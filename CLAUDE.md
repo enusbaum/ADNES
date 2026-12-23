@@ -22,7 +22,9 @@ There is no lint step. Format only the lines you touch: `.editorconfig` asks for
 
 ## Releasing
 
-`.github/workflows/dotnet.yml` has a `deploy` job that pushes to NuGet.org and GitHub Packages after every successful build, on pushes to `main` **and on pull requests targeting it**. `--skip-duplicate` makes it a no-op until `<PackageVersion>` in `ADNES/ADNES.csproj` changes, so **changing `PackageVersion` is the release action**, possibly before the PR is merged. Change it only when asked to release, in its own "Bump Version" commit.
+`.github/workflows/dotnet.yml` has a `deploy` job that pushes to NuGet.org and GitHub Packages after every successful build of a push to `main`. `--skip-duplicate` makes it a no-op until `<PackageVersion>` in `ADNES/ADNES.csproj` changes, so **changing `PackageVersion` is the release action**. Change it only when asked to release, in its own "Bump Version" commit.
+
+NuGet.org access uses trusted publishing instead of a stored API key. The policy on nuget.org names this repository and the workflow file, so renaming `dotnet.yml` breaks publishing until the policy is updated.
 
 The NuGet package page uses `ADNES/nuget.md`; `README.md` is the GitHub documentation for the public API.
 
