@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ADNES ("Another dotnet NES Emulator") is a C# NES emulator shipped as a NuGet library. There is no executable or UI: a host application passes in an iNES ROM and a delegate, and receives 256x240 frames. The code aims to balance readability (it is meant to be learned from) with performance.
 
 - `ADNES/`: the library, with no package dependencies
-- `ADNES.Tests/`: MSTest project covering CPU opcodes only
+- `ADNES.Tests/`: MSTest project; folders mirror the library
 
 ## Commands
 
@@ -106,7 +106,7 @@ Assert.AreEqual(2u, cpu.Cycles);              // then registers and flags
 
 `NROM` mirrors a program of up to 16KB at `$8000` and `$C000`, and `Reset()` falls back to `PC = $C000` when the reset vector is 0. NROM also allows writes to PRG ROM, which tests use to set vectors such as `$FFFE`; keep both behaviors.
 
-Stores, transfers, SBC, PLP, RTI, SEC/SED/SEI and all undocumented opcodes are untested, as is everything outside the CPU. No ROMs are in the repo.
+Stores, transfers, SBC, PLP, RTI, SEC/SED/SEI and all undocumented opcodes are untested. Every bug fix gets tests that failed before the fix. No ROMs are in the repo; build iNES images in code as `NESCartridge_Tests` does.
 
 ## Conventions
 
@@ -118,10 +118,10 @@ Stores, transfers, SBC, PLP, RTI, SEC/SED/SEI and all undocumented opcodes are u
 
 ## Known defects
 
-Reproduced by running the code, except the NMI cycle count and the BRK return address, which come from reading it. No test covers them. Check here first when a game misbehaves, and delete each entry when it is fixed.
+The running list. Check here first when a game misbehaves, add any new defect you find, and delete each entry in the commit that fixes it.
 
 **Games fail to run**
-- CHR RAM: `NESCartridge.LoadROM` allocates 8KB, then overwrites it with an empty slice. UxROM and MMC1 games without CHR ROM (common for both) throw on the first pattern table access.
+- Bank numbers are not wrapped to the size of the ROM or CHR RAM in UxROM, CNROM and MMC1, so a bank number with extra high bits indexes past the end of the array. Hardware ignores the unused bits.
 - UxROM accepts bank selects only at `$C000-$FFFF` and throws for `$8000-$BFFF`; hardware accepts both.
 - MMC1 32KB PRG mode and 8KB CHR mode compute half the correct bank offset.
 - Mappers throw on unmapped or disabled addresses, where hardware returns open bus and ignores writes: `$4020-$5FFF` on every mapper, `$6000-$7FFF` on NROM and CNROM, and `$6000-$7FFF` on MMC1 until the game enables PRG RAM.

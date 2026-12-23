@@ -61,10 +61,10 @@ namespace ADNES.Cartridge
 
             _chrRomBanks = ROM[5];
             var chrROMSize = _chrRomBanks * 8192; //0 denotes default 8k
-            if (ROM[5] == 0)
+            UsesCHRRAM = _chrRomBanks == 0;
+            if (UsesCHRRAM)
             {
                 _chrRom = new byte[8192];
-                UsesCHRRAM = true;
             }
             else
             {
@@ -90,8 +90,9 @@ namespace ADNES.Cartridge
             //Load PRG ROM
             _prgRom = ROM.Slice(prgROMOffset, prgROMSize).ToArray();
 
-            //Load CHR ROM
-            _chrRom = ROM.Slice(prgROMOffset + prgROMSize, chrROMSize).ToArray();
+            //Load CHR ROM (if there isn't any, _chrRom remains the empty 8k allocated above as CHR RAM)
+            if (!UsesCHRRAM)
+                _chrRom = ROM.Slice(prgROMOffset + prgROMSize, chrROMSize).ToArray();
 
             //Load Proper Mapper
             var mapperNumber = Flags7 & 0xF0 | (Flags6 >> 4 & 0xF);
