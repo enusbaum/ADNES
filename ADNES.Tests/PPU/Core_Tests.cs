@@ -15,7 +15,9 @@ namespace ADNES.Tests.PPU
         private const int PPUMASK = 0x2001;
         private const int PPUADDR = 0x2006;
         private const int PPUDATA = 0x2007;
+        private const int PPUSTATUS = 0x2002;
         private const byte IncrementBy32 = 0x04;
+        private const byte NMIEnabled = 0x80;
         private const byte ShowBackground = 0x08;
 
         /// <summary>
@@ -37,6 +39,79 @@ namespace ADNES.Tests.PPU
         {
             mapper.WriteByte(PPUADDR, (byte)(address >> 8));
             mapper.WriteByte(PPUADDR, (byte)address);
+        }
+
+        /// <summary>
+        ///     Ticks the PPU from power-on until it's inside of the vertical blank, with the flag set and NMI disabled
+        /// </summary>
+        private static void RunToVBlank(Core ppu)
+        {
+            RunFrame(ppu);
+
+            //Scanline 245
+            for (var i = 0; i < 245 * 341; i++)
+                ppu.Tick();
+        }
+
+        [TestMethod]
+        public void NMI_EnabledBeforeVBlank_SignalsWhenVBlankStarts()
+        {
+            var mapper = new NROM(new byte[1], null);
+            var ppu = new Core(mapper, (oam, _, _) => oam);
+            RunFrame(ppu);
+            mapper.WriteByte(PPUCTRL, NMIEnabled);
+
+            for (var i = 0; i < 241 * 341; i++)
+                ppu.Tick();
+            Assert.IsFalse(ppu.NMI);
+
+            for (var i = 0; i < 3; i++)
+                ppu.Tick();
+            Assert.IsTrue(ppu.NMI);
+        }
+
+        [TestMethod]
+        public void NMI_EnabledDuringVBlank_SignalsImmediately()
+        {
+            var mapper = new NROM(new byte[1], null);
+            var ppu = new Core(mapper, (oam, _, _) => oam);
+            RunToVBlank(ppu);
+            Assert.IsFalse(ppu.NMI);
+
+            mapper.WriteByte(PPUCTRL, NMIEnabled);
+
+            Assert.IsTrue(ppu.NMI);
+        }
+
+        [TestMethod]
+        public void NMI_ToggledDuringVBlank_SignalsAgain()
+        {
+            var mapper = new NROM(new byte[1], null);
+            var ppu = new Core(mapper, (oam, _, _) => oam);
+            RunToVBlank(ppu);
+            mapper.WriteByte(PPUCTRL, NMIEnabled);
+            ppu.NMI = false;
+
+            //Still enabled, so there's no new signal
+            mapper.WriteByte(PPUCTRL, NMIEnabled);
+            Assert.IsFalse(ppu.NMI);
+
+            mapper.WriteByte(PPUCTRL, 0);
+            mapper.WriteByte(PPUCTRL, NMIEnabled);
+            Assert.IsTrue(ppu.NMI);
+        }
+
+        [TestMethod]
+        public void NMI_EnabledAfterVBlankFlagIsRead_DoesNotSignal()
+        {
+            var mapper = new NROM(new byte[1], null);
+            var ppu = new Core(mapper, (oam, _, _) => oam);
+            RunToVBlank(ppu);
+            Assert.AreEqual(0x80, mapper.ReadByte(PPUSTATUS) & 0x80);
+
+            mapper.WriteByte(PPUCTRL, NMIEnabled);
+
+            Assert.IsFalse(ppu.NMI);
         }
 
         [TestMethod]

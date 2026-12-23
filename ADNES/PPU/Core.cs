@@ -125,6 +125,11 @@ namespace ADNES.PPU
             {
                 UpdatePPUSTATUSRegister(value);
 
+                //Enabling NMI while the Vertical Blank flag is still set signals one immediately
+                if (!_registerPPUCTRL.IsFlagSet(PPUCtrlFlags.NMIEnabled) && value.IsFlagSet(PPUCtrlFlags.NMIEnabled) &&
+                    _registerPPUSTATUS.IsFlagSet(PPUStatusFlags.VerticalBlankStarted))
+                    NMI = true;
+
                 //Update Register
                 _registerPPUCTRL = value;
 
