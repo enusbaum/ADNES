@@ -237,16 +237,19 @@ namespace ADNES.PPU
             memoryMapper.RegisterReadInterceptor(delegate
             {
                 var address = _registerPPUADDR & VRAMAddressMask;
-                var data = PPUMemory.ReadByte(address);
+                byte data;
 
                 // Buffered read emulation
                 // https://wiki.nesdev.com/w/index.php/PPU_registers#The_PPUDATA_read_buffer_.28post-fetch.29
                 if (address < 0x3F00)
                 {
-                    (_registerPPUDATABuffer, data) = (data, _registerPPUDATABuffer);
+                    data = _registerPPUDATABuffer;
+                    _registerPPUDATABuffer = PPUMemory.ReadByte(address);
                 }
                 else
                 {
+                    //Palettes are inside the PPU, so they don't need the buffer. It gets the nametable behind them instead.
+                    data = ReadPalette(address);
                     _registerPPUDATABuffer = PPUMemory.ReadByte(address - 0x1000);
                 }
 
@@ -375,7 +378,7 @@ namespace ADNES.PPU
                 !_registerPPUMASK.IsFlagSet(PPUMaskFlags.ShowBackground))
             {
                 if (_scanLineState.IsFlagSet(ScanLineStateFlags.Visible) && _cycleState.IsFlagSet(CycleStateFlags.Visible))
-                    FrameBuffer[_currentScanline * 256 + (_currentCycle - 1)] = PPUMemory.ReadByte(0x3F00);
+                    FrameBuffer[_currentScanline * 256 + (_currentCycle - 1)] = ReadPalette(0x3F00);
 
                 return;
             }
@@ -595,74 +598,32 @@ namespace ADNES.PPU
         /// <summary>
         ///     Gets the color of the background Pixel (if one is being rendered)
         /// </summary>
-        /// <param name="data"></param>
+        /// <param name="data">Palette (2 bits) and color number (2 bits). Color 0 of every palette is the backdrop.</param>
         /// <returns></returns>
-        byte LookupBackgroundColor(byte data)
-        {
-            var colorNum = data & 0x3;
-            var paletteNum = (data >> 2) & 0x3;
-
-            // Special case for universal background color
-            if (colorNum == 0) return PPUMemory.ReadByte(0x3F00);
-
-            int paletteAddress;
-            switch (paletteNum)
-            {
-                case 0:
-                    paletteAddress = 0x3F01;
-                    break;
-                case 1:
-                    paletteAddress = 0x3F05;
-                    break;
-                case 2:
-                    paletteAddress = 0x3F09;
-                    break;
-                case 3:
-                    paletteAddress = 0x3F0D;
-                    break;
-                default:
-                    throw new Exception($"Invalid Background Palette Number: {paletteNum}");
-            }
-
-            paletteAddress += colorNum - 1;
-            return PPUMemory.ReadByte(paletteAddress);
-        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private byte LookupBackgroundColor(byte data) => ReadPalette((data & 0x3) == 0 ? 0x3F00 : 0x3F00 + data);
 
         /// <summary>
         ///     Gets the color of the pixel in the current Sprite we are rendering
         /// </summary>
-        /// <param name="data"></param>
+        /// <param name="data">Palette (2 bits) and color number (2 bits). Color 0 is transparent, so it's never looked up.</param>
         /// <returns></returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        byte LookupSpriteColor(byte data)
+        private byte LookupSpriteColor(byte data) => ReadPalette(0x3F10 + data);
+
+        /// <summary>
+        ///     Reads a color from palette memory
+        ///
+        ///     The upper 2 bits of a color are its brightness and the lower 4 its hue. Greyscale mode drops the hue, which
+        ///     leaves the greys in the first column of the palette.
+        ///
+        ///     https://www.nesdev.org/wiki/PPU_registers#Color_control
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private byte ReadPalette(int address)
         {
-            var colorNum = data & 0x3;
-            var paletteNum = (data >> 2) & 0x3;
-
-            // Special case for universal background color
-            if (colorNum == 0) return PPUMemory.ReadByte(0x3F00);
-
-            int paletteAddress;
-            switch (paletteNum)
-            {
-                case 0:
-                    paletteAddress = 0x3F11;
-                    break;
-                case 1:
-                    paletteAddress = 0x3F15;
-                    break;
-                case 2:
-                    paletteAddress = 0x3F19;
-                    break;
-                case 3:
-                    paletteAddress = 0x3F1D;
-                    break;
-                default:
-                    throw new Exception($"Invalid Sprite Palette Number: {paletteNum}");
-            }
-
-            paletteAddress += colorNum - 1;
-            return PPUMemory.ReadByte(paletteAddress);
+            var color = PPUMemory.ReadByte(address);
+            return _registerPPUMASK.IsFlagSet(PPUMaskFlags.Greyscale) ? (byte)(color & 0x30) : color;
         }
 
         /// <summary>
