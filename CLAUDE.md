@@ -121,7 +121,6 @@ Stores, transfers, SBC, PLP, RTI, SEC/SED/SEI and all undocumented opcodes are u
 The running list. Check here first when a game misbehaves, add any new defect you find, and delete each entry in the commit that fixes it.
 
 **Games fail to run**
-- MMC1 powers on with `$0C` in the shift register instead of the control register, so a game that writes a register before resetting the mapper gets a corrupted first value and the wrong PRG mode.
 - Mappers throw on unmapped or disabled addresses, where hardware returns open bus and ignores writes: `$4020-$5FFF` on every mapper, `$6000-$7FFF` on NROM and CNROM, and `$6000-$7FFF` on MMC1 until the game enables PRG RAM.
 
 **Timing**

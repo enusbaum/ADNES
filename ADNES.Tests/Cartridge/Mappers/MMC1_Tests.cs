@@ -52,6 +52,23 @@ namespace ADNES.Tests.Cartridge.Mappers
         }
 
         [TestMethod]
+        public void PowerOn_WithoutMapperReset_LastBankIsFixedAtC000()
+        {
+            var prgRom = new byte[8 * 0x4000];
+            prgRom[7 * 0x4000] = 7;
+            var chrRom = new byte[0x8000];
+            chrRom[2 * 0x1000] = 2;
+            var mapper = new MMC1(8, chrRom, prgRom, false, true);
+
+            Assert.AreEqual(7, mapper.ReadByte(0xC000));
+
+            WriteRegister(mapper, CHRBank0, 2);
+
+            Assert.AreEqual(7, mapper.ReadByte(0xC000));
+            Assert.AreEqual(2, mapper.ReadByte(0x0000));
+        }
+
+        [TestMethod]
         [DataRow(0, 0)]
         [DataRow(3, 3)]
         [DataRow(7, 7)]

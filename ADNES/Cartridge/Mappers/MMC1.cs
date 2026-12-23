@@ -72,9 +72,10 @@ namespace ADNES.Cartridge.Mappers
             _useChrRam = useChrRam;
             _usePrgRam = usePrgRam;
 
-            //Set Startup Values
-            _registerShift = 0x0C;
-            _prgBank1Offset = (_prgRomBanks - 1) * 0x4000;
+            //Set Startup Values, the Control Register powers on with the last PRG bank fixed at $C000
+            _registerControl = 0x0C;
+            _currentPrgMode = 3;
+            UpdateBankOffsets();
         }
 
         /// <summary>
