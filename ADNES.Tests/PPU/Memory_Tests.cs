@@ -51,6 +51,22 @@ namespace ADNES.Tests.PPU
             AssertMirroring(NametableMirroring.SingleLower, offset, 0x2000, 0x2400, 0x2800, 0x2C00);
 
         [TestMethod]
+        [DataRow(0x2000, 0x2000, 0x2400)]
+        [DataRow(0x2400, 0x2000, 0x2400)]
+        [DataRow(0x2800, 0x2800, 0x2C00)]
+        [DataRow(0x2C00, 0x2800, 0x2C00)]
+        public void Horizontal_LeftAndRightNametablesShareMemory(int offset, int mirror1, int mirror2) =>
+            AssertMirroring(NametableMirroring.Horizontal, offset, mirror1, mirror2);
+
+        [TestMethod]
+        [DataRow(0x2000, 0x2000, 0x2800)]
+        [DataRow(0x2400, 0x2400, 0x2C00)]
+        [DataRow(0x2800, 0x2000, 0x2800)]
+        [DataRow(0x2C00, 0x2400, 0x2C00)]
+        public void Vertical_TopAndBottomNametablesShareMemory(int offset, int mirror1, int mirror2) =>
+            AssertMirroring(NametableMirroring.Vertical, offset, mirror1, mirror2);
+
+        [TestMethod]
         public void SingleUpper_EveryByteOfTheNametableIsDistinct()
         {
             var memory = CreateMemory(NametableMirroring.SingleUpper);
