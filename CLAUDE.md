@@ -83,7 +83,7 @@ A dot-based renderer: each `Tick()` advances one dot, derives scanline and cycle
 
 ### Cartridge and mappers (`Cartridge/`)
 
-`NESCartridge.LoadROM` parses the iNES header and selects the mapper: 0 NROM, 1 MMC1, 2 UxROM, 3 CNROM. Battery saves, four-screen VRAM and the header's PRG RAM size are not acted on: every cartridge gets the 8KB of PRG RAM in `MapperBase`.
+`NESCartridge.LoadROM` parses the iNES header and selects the mapper: 0 NROM, 1 MMC1, 2 UxROM, 3 CNROM, 7 AxROM. Battery saves, four-screen VRAM and the header's PRG RAM size are not acted on: every cartridge gets the 8KB of PRG RAM in `MapperBase`.
 
 `MapperBase` decodes the addresses, passes accesses of the PPU registers on to the interceptors, and keeps track of which bank is connected to each window of the address space. To add a mapper, extend it, override `WriteRegister`, and connect the banks that are selected with `SwitchPRG` and `SwitchCHR`. Then add it to the switch in `LoadROM`, and its number to `TestRom.Mappers`, which runs the tests of what mappers have in common. Addresses with nothing connected return `ReadOpenBus(offset)` and ignore writes; games do touch them, so throwing there ends emulation.
 

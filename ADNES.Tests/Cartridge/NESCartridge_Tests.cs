@@ -44,6 +44,7 @@ namespace ADNES.Tests.Cartridge
         [DataRow(1, typeof(MMC1))]
         [DataRow(2, typeof(UxROM))]
         [DataRow(3, typeof(CNROM))]
+        [DataRow(7, typeof(AxROM))]
         public void LoadROM_SelectsMapper(int mapper, Type expected) =>
             Assert.IsInstanceOfType(new NESCartridge(TestRom.Build(mapper, prgBanks: 1, chrBanks: 1)).MemoryMapper, expected);
 
