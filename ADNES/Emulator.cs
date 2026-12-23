@@ -4,7 +4,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using ADNES.Cartridge;
 using ADNES.Controller;
-using ADNES.CPU;
 using ADNES.Enums;
 
 namespace ADNES
@@ -12,7 +11,8 @@ namespace ADNES
     /// <summary>
     ///     The Main Emulator class for ADNES.
     ///
-    ///     This class handles all the orchestration and communication between the CPU, PPU, Cartridge, and Controllers.
+    ///     This class loads the Cartridge and runs the Machine (CPU and PPU) at the desired speed, passing on frames as
+    ///     they're completed.
     /// </summary>
     /// <param name="processFrameDelegate"></param>
     /// <param name="emulatorSpeed"></param>
@@ -27,8 +27,7 @@ namespace ADNES
         public delegate void ProcessFrameDelegate(byte[] outputFrame);
 
         //NES System Components
-        private Core _cpu;
-        private PPU.Core _ppu;
+        private Machine _machine;
         private NESCartridge _cartridge;
 
         /// <summary>
@@ -58,12 +57,12 @@ namespace ADNES
         /// <summary>
         ///     Total CPU Cycles since the Emulator was started
         /// </summary>
-        public long TotalCPUCycles => _cpu.Cycles;
+        public long TotalCPUCycles => _machine.CPUCycles;
 
         /// <summary>
         ///     Total PPU Cycles since the Emulator was started
         /// </summary>
-        public long TotalPPUCycles => _ppu.Cycles;
+        public long TotalPPUCycles => _machine.PPUCycles;
 
         /// <summary>
         ///     Total Frames Rendered by the NES Emulator
@@ -90,10 +89,6 @@ namespace ADNES
         ///     Event used to pause the Emulator Task
         /// </summary>
         private readonly AutoResetEvent _pauseEvent = new(false);
-
-        //Internal Statistics
-        private int _cpuIdleCycles;
-        
 
         public Emulator(byte[] rom, ProcessFrameDelegate processFrameDelegate, EmulatorSpeed emulatorSpeed = EmulatorSpeed.Normal) : this(processFrameDelegate, emulatorSpeed)
         {
@@ -127,66 +122,16 @@ namespace ADNES
             if (processFrameDelegate == null)
                 throw new Exception("No Frame Processing Delegate Assigned");
 
-            PowerOn();
-            IsRunning = true;
-            _state = EmulatorState.Running;
-            EmulatorTask = new TaskFactory().StartNew(Run, TaskCreationOptions.LongRunning).Unwrap();
-        }
-
-        /// <summary>
-        ///     News up the NES components in their power-on state, without starting the Emulator Task
-        /// </summary>
-        internal void PowerOn()
-        {
             if (_romData == null)
                 throw new Exception("No ROM Data Loaded");
 
+            //Reload the cartridge so we get a new mapper in its power-on state
             _cartridge.LoadROM(_romData);
-            _ppu = new PPU.Core(_cartridge.MemoryMapper, DMATransfer);
-            _cpu = new Core(_cartridge.MemoryMapper, Controller1);
+            _machine = new Machine(_cartridge.MemoryMapper, Controller1);
 
-            _cpu.Reset();
-            _ppu.Reset();
-            _cpuIdleCycles = 0;
-
-            //CPU startup state is always at 4 cycles
-            _cpu.Cycles = 4;
-        }
-
-        /// <summary>
-        ///     Executes one CPU instruction (or one idle cycle during DMA) and the PPU cycles that elapse alongside it
-        /// </summary>
-        internal void Step()
-        {
-            int cpuTicks;
-
-            //If we're not idling (DMA), tick the CPU
-            if (_cpuIdleCycles == 0)
-            {
-                cpuTicks = _cpu.Tick();
-            }
-            else
-            {
-                //Otherwise, mark it as an idle cycle and carry on
-                _cpuIdleCycles--;
-                _cpu.Cycles++;
-                cpuTicks = 1;
-            }
-
-            //Count how many cycles that instruction took and
-            //execute that number of instruction * 3 for the PPU
-            //We do ceiling since it's ok for the PPU to overshoot at this point
-            for (var i = 0; i < cpuTicks * 3; i++)
-            {
-                _ppu.Tick();
-            }
-
-            //If the PPU has signaled NMI, reset its status and signal the CPU
-            if (_ppu.NMI)
-            {
-                _ppu.NMI = false;
-                _cpu.NMI = true;
-            }
+            IsRunning = true;
+            _state = EmulatorState.Running;
+            EmulatorTask = new TaskFactory().StartNew(Run, TaskCreationOptions.LongRunning).Unwrap();
         }
 
         /// <summary>
@@ -225,37 +170,6 @@ namespace ADNES
         }
 
         /// <summary>
-        ///     Delegate used to transfer information between CPU memory (typically CPU RAM) and the PPU OAM buffer
-        ///
-        ///     https://wiki.nesdev.com/w/index.php/PPU_registers#OAMDMA
-        /// </summary>
-        /// <param name="oam">OAM Memory -- always 256 bytes</param>
-        /// <param name="oamOffset"></param>
-        /// <param name="offset"></param>
-        /// <returns></returns>
-        private byte[] DMATransfer(byte[] oam, int oamOffset, int offset)
-        {
-            for(var i = 0; i < 256; i++)
-            {
-                oam[(oamOffset + i) % 256] = _cpu.CPUMemory.ReadByte(offset + i);
-            }
-
-            /*
-             *DMA Transfer consumes 513 cycles of the CPU, so we mark those cycles
-             *as idle cycles, which basically means we'll keep ticking the PPU 3 times
-             *for each idle CPU cycle, and the CPU will tick once the idle cycles are
-             *passed
-             *
-             *If DMA occurs on an odd CPU cycle, it takes an extra cycle
-             *Not even joking: https://wiki.nesdev.com/w/index.php/PPU_registers#OAMDMA
-             */
-            _cpuIdleCycles = 513;
-            if (_cpu.Cycles % 2 == 1) _cpuIdleCycles++; 
-
-            return oam;
-        }
-
-        /// <summary>
         ///     Method used to Run the Emulator Task
         ///
         ///     Task will run until the _powerOn value is set to false
@@ -277,15 +191,11 @@ namespace ADNES
                     continue;
                 }
 
-                Step();
-
-                //Check to see if there's a frame in the PPU Frame Buffer
-                //If there is, let's render it
-                if (_ppu.FrameReady)
+                //If this completed a frame, let's render it
+                if (_machine.Step())
                 {
-                    processFrameDelegate(_ppu.FrameBuffer);
+                    processFrameDelegate(_machine.FrameBuffer);
                     TotalFrames++;
-                    _ppu.FrameReady = false;
 
                     //Throttle our frame rate here to the desired rate (if required)
                     switch (emulatorSpeed)

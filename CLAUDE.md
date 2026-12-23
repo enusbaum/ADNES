@@ -28,18 +28,18 @@ The NuGet package page uses `ADNES/nuget.md`; `README.md` is the GitHub document
 
 ## Architecture
 
-### Emulation loop (`Emulator.cs`)
+### Emulation loop (`Emulator.cs`, `Machine.cs`)
 
-`Emulator` owns the components and the timing. Each iteration of `Run()` calls `Step()` (1-3 below) and then checks for a frame (4):
+`Emulator` is the host-facing API: it loads the ROM and runs the loop on a background task. `Machine` is the console: it owns the CPU and PPU and the timing between them. Each `Machine.Step()`:
 
 1. Runs one whole CPU instruction (`_cpu.Tick()`), or burns one idle cycle if an OAM DMA is in progress
 2. Ticks the PPU 3 times per CPU cycle returned
-3. Moves a pending NMI from `_ppu.NMI` to `_cpu.NMI`
-4. If `_ppu.FrameReady`, invokes the host's delegate, then sleeps to hold the `EmulatorSpeed` frame rate
+3. Moves a pending NMI from the PPU to the CPU
+4. Returns `true` if a frame was completed. `Emulator` then invokes the host's delegate and sleeps to hold the `EmulatorSpeed` frame rate.
 
 The CPU is instruction-stepped, not cycle-stepped, so the PPU catches up after each instruction. NMI is the only interrupt; there is no IRQ line, which mappers such as MMC3 would need.
 
-`Start()` calls `LoadROM` again so that every run gets a new mapper. This is required: the PPU registers its handlers on the mapper with `Dictionary.Add`, so attaching a second PPU to the same mapper throws.
+Every `Start()` reloads the ROM and creates a new `Machine`. This is required: the PPU registers its handlers on the mapper with `Dictionary.Add`, so attaching a second PPU to the same mapper throws.
 
 ### The mapper is the shared bus
 
@@ -51,7 +51,7 @@ This is the key design idea. The CPU and the PPU hold the same `IMapper` and cal
 | `$2000-$2007`, `$4014` | CPU (`CPU/Memory.cs`) | PPU registers and OAM DMA. The PPU resolves `$2000+` to its own VRAM and palette. |
 | `$4020+` | CPU | Cartridge PRG RAM/ROM and bank-select registers |
 
-PPU registers are **interceptors**: the `PPU.Core` constructor registers a delegate per address, and the mapper dispatches to it. The CPU and PPU therefore never reference each other. OAM DMA follows the same route: a write to `$4014` reaches the PPU's interceptor, which calls `Emulator.DMATransfer`, which copies from CPU memory and queues 513 or 514 idle CPU cycles.
+PPU registers are **interceptors**: the `PPU.Core` constructor registers a delegate per address, and the mapper dispatches to it. The CPU and PPU therefore never reference each other. OAM DMA follows the same route: a write to `$4014` reaches the PPU's interceptor, which calls `Machine.DMATransfer`, which copies from CPU memory and queues 513 or 514 idle CPU cycles.
 
 `CPU/Memory.cs` handles `$4000-$4017` itself and forwards only `$4014`. `$4016` is controller 1; everything else in the range reads as 0 and ignores writes.
 
@@ -82,7 +82,7 @@ To add a mapper, extend `MapperBase`, implement `IMapper`, and add it to the swi
 
 The channel classes only decode register bits. Nothing instantiates `APU.Core`, and no samples are generated or exposed. Connecting it requires all of:
 
-- constructing it in `Emulator.Start()`
+- constructing it in `Machine`
 - forwarding `$4000-$4013` (plus `$4015` and `$4017`) from `CPU/Memory.cs`
 - extending the interceptor dispatch range in every mapper
 - fixing `Pulse.Write`, which subtracts `$4000` even for pulse 2 at `$4004` and so indexes out of range
@@ -106,11 +106,11 @@ Assert.AreEqual(2u, cpu.Cycles);              // then registers and flags
 
 `NROM` mirrors a program of up to 16KB at `$8000` and `$C000`, and `Reset()` falls back to `PC = $C000` when the reset vector is 0. NROM also allows writes to PRG ROM, which tests use to set vectors such as `$FFFE`; keep both behaviors.
 
-Stores, transfers, SBC, PLP, SEC/SED/SEI and all undocumented opcodes have no unit tests beyond their cycle counts (`OpcodeCycles_Tests`). Every bug fix gets tests that failed before the fix. No ROMs are in the repo; build iNES images in code with `TestRom`. To test timing or CPU/PPU interaction, use `Emulator.PowerOn()` and `Step()`, which run the machine without the background task.
+Stores, transfers, SBC, PLP, SEC/SED/SEI and all undocumented opcodes have no unit tests beyond their cycle counts (`OpcodeCycles_Tests`). Every bug fix gets tests that failed before the fix. No ROMs are in the repo; build iNES images in code with `TestRom`. To test timing or CPU/PPU interaction, step a `Machine` directly as `Machine_Tests` does.
 
 ## Conventions
 
-- `Core` exists in the `CPU`, `PPU` and `APU` namespaces, and `Memory` in `CPU` and `PPU`. In `Emulator.cs`, bare `Core` is the CPU.
+- `Core` exists in the `CPU`, `PPU` and `APU` namespaces, and `Memory` in `CPU` and `PPU`. In `Machine.cs`, bare `Core` is the CPU.
 - Everything is `internal` except the host-facing API: `Emulator`, its enums, the controller types and `Helpers`.
 - XML doc comments explain the hardware behavior and link the relevant NESdev wiki page.
 - Opcode handlers are marked `AggressiveOptimization` and small per-dot PPU helpers `AggressiveInlining`. `GetWord` (CPU) and `GetSpritePatternPixel` (PPU) still allocate a small array per call, so look there first when profiling.
