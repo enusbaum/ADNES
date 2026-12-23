@@ -318,6 +318,38 @@ namespace ADNES.Tests.PPU
         }
 
         /// <summary>
+        ///     Whether the last dot (340) is skipped depends on if rendering was enabled by dot 337. It takes a few dots
+        ///     for PPUMASK to have an effect, and this is the only one that passes the 10-even_odd_timing test ROM.
+        ///
+        ///     https://wiki.nesdev.com/w/index.php/PPU_frame_timing#Even.2FOdd_Frames
+        /// </summary>
+        [TestMethod]
+        [DataRow(337, true, true, DisplayName = "Enabled at dot 337, skipped")]
+        [DataRow(338, true, false, DisplayName = "Enabled at dot 338, not skipped")]
+        [DataRow(337, false, false, DisplayName = "Disabled at dot 337, not skipped")]
+        [DataRow(338, false, true, DisplayName = "Disabled at dot 338, skipped")]
+        public void Frame_RenderingChangedAtEndOfPreRender_DecidesIfLastDotIsSkipped(int dot, bool enabled, bool expectedSkip)
+        {
+            var mapper = new NROM(new byte[1], null);
+            var ppu = new Core(mapper, (oam, _, _) => oam);
+            RunFrame(ppu);
+
+            //Only one of every two frames skips the dot
+            var cycles = 0L;
+            for (var frame = 0; frame < 2; frame++)
+            {
+                mapper.WriteByte(PPUMASK, enabled ? (byte)0 : ShowBackground);
+                for (var i = 0; i < 261 * 341 + dot; i++)
+                    ppu.Tick();
+
+                mapper.WriteByte(PPUMASK, enabled ? ShowBackground : (byte)0);
+                cycles += 261 * 341 + dot + RunFrame(ppu);
+            }
+
+            Assert.AreEqual(expectedSkip ? 89342 + 89341 : 89342 * 2, cycles);
+        }
+
+        /// <summary>
         ///     Hardware never reports a hit on the last pixel of a scanline
         ///
         ///     https://wiki.nesdev.com/w/index.php/PPU_OAM#Sprite_zero_hits

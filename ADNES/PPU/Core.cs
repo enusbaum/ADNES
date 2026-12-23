@@ -91,6 +91,11 @@ namespace ADNES.PPU
         public long Cycles;
 
         /// <summary>
+        ///     Set when the last cycle of the prerender scanline is going to be skipped
+        /// </summary>
+        private bool _skipLastCycle;
+
+        /// <summary>
         ///     Set when PPUSTATUS is read right before the Vertical Blank flag would be, which keeps it from being set
         /// </summary>
         private bool _suppressVerticalBlank;
@@ -504,18 +509,21 @@ namespace ADNES.PPU
                 _suppressVerticalBlank = false;
             }
 
-            // Skip last cycle of prerender scanline on odd frames
-            if (_registerPPUMASK.IsFlagSet(PPUMaskFlags.ShowSprites) ||
-                _registerPPUMASK.IsFlagSet(PPUMaskFlags.ShowBackground))
+            // Skip last cycle of prerender scanline on odd frames if rendering is enabled. PPUMASK takes a few cycles to
+            // have an effect, so enabling or disabling it after cycle 337 is too late to change this.
+            if (_currentScanline == MaxScanline && _currentCycle == 337)
             {
-                if (_currentScanline == MaxScanline && _currentCycle == 339 && _frameOrderToggle == 1)
-                {
-                    _frameOrderToggle ^= 1;
-                    _currentScanline = 0;
-                    _currentCycle = 0;
-                    FrameReady = true;
-                    return;
-                }
+                _skipLastCycle = _frameOrderToggle == 1 &&
+                                 (_registerPPUMASK.IsFlagSet(PPUMaskFlags.ShowSprites) ||
+                                  _registerPPUMASK.IsFlagSet(PPUMaskFlags.ShowBackground));
+            }
+            else if (_currentScanline == MaxScanline && _currentCycle == 339 && _skipLastCycle)
+            {
+                _frameOrderToggle ^= 1;
+                _currentScanline = 0;
+                _currentCycle = 0;
+                FrameReady = true;
+                return;
             }
 
             _currentCycle++;
