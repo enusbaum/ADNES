@@ -12,7 +12,7 @@ namespace ADNES.Tests
         /// <summary>
         ///     Numbers of all the supported mappers, for tests of what they have in common
         /// </summary>
-        public static IEnumerable<object[]> Mappers => [[0], [1], [2], [3], [7]];
+        public static IEnumerable<object[]> Mappers => [[0], [1], [2], [3], [7], [66]];
 
         /// <summary>
         ///     Builds the contents of a ROM where every byte is the number of the bank that it's in

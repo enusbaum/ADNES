@@ -45,6 +45,7 @@ namespace ADNES.Tests.Cartridge
         [DataRow(2, typeof(UxROM))]
         [DataRow(3, typeof(CNROM))]
         [DataRow(7, typeof(AxROM))]
+        [DataRow(66, typeof(GxROM))]
         public void LoadROM_SelectsMapper(int mapper, Type expected) =>
             Assert.IsInstanceOfType(new NESCartridge(TestRom.Build(mapper, prgBanks: 1, chrBanks: 1)).MemoryMapper, expected);
 
@@ -54,7 +55,7 @@ namespace ADNES.Tests.Cartridge
         [TestMethod]
         [DataRow(4)]
         [DataRow(0x10)]
-        [DataRow(0x42)]
+        [DataRow(0x32)]
         public void LoadROM_UnsupportedMapper_Throws(int mapper)
         {
             var exception = Assert.ThrowsException<Exception>(() => new NESCartridge(TestRom.Build(mapper, prgBanks: 1, chrBanks: 1)));
@@ -80,6 +81,8 @@ namespace ADNES.Tests.Cartridge
         [DataRow(2, 0x01, nameof(NametableMirroring.Vertical))]
         [DataRow(3, 0x00, nameof(NametableMirroring.Horizontal))]
         [DataRow(3, 0x01, nameof(NametableMirroring.Vertical))]
+        [DataRow(66, 0x00, nameof(NametableMirroring.Horizontal))]
+        [DataRow(66, 0x01, nameof(NametableMirroring.Vertical))]
         public void LoadROM_SelectsMirroring(int mapper, int flag, string expected)
         {
             var rom = TestRom.Build(mapper, prgBanks: 1, chrBanks: 1);
@@ -133,7 +136,7 @@ namespace ADNES.Tests.Cartridge
         [TestMethod]
         public void LoadROM_NES20_UsesUpperHalfOfMapperNumber()
         {
-            var rom = TestRom.Build(mapper: 0x42, prgBanks: 1, chrBanks: 1);
+            var rom = TestRom.Build(mapper: 0x32, prgBanks: 1, chrBanks: 1);
             rom[7] |= 0x08;
             rom[15] = 0x01;
 

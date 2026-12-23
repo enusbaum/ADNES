@@ -58,7 +58,7 @@ namespace ADNES.Tests.Cartridge.Mappers
         /// </summary>
         [TestMethod]
         [DataRow(0x0F, 15)]
-        [DataRow(0xE3, 3)]
+        [DataRow(0xF3, 3)]
         public void BankSelect_UsesOnlyTheLowerBits(int value, int expected)
         {
             var mapper = CreateMapper(prgBanks: 32);
