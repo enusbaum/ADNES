@@ -109,7 +109,7 @@ Assert.AreEqual(2u, cpu.Cycles);              // then registers and flags
 
 `NROM` mirrors a program of up to 16KB at `$8000` and `$C000`, and `Reset()` falls back to `PC = $C000` when the reset vector is 0. NROM also allows writes to PRG ROM, which tests use to set vectors such as `$FFFE`; keep both behaviors.
 
-Stores, transfers, SBC, PLP, SEC/SED/SEI and all undocumented opcodes have no unit tests beyond their cycle counts (`OpcodeCycles_Tests`). Every bug fix gets tests that failed before the fix. No ROMs are in the repo; build iNES images in code with `TestRom`. To test timing or CPU/PPU interaction, step a `Machine` directly as `Machine_Tests` does.
+Stores, transfers, SBC, PLP, SEC/SED/SEI and all undocumented opcodes have no unit tests beyond their cycle counts (`OpcodeCycles_Tests`). Every bug fix gets tests that failed before the fix. No ROMs are in the repo. The CPU matches the `nestest` trace exactly, including cycles; compare against it after changing the CPU. In unit tests, build iNES images in code with `TestRom`. To test timing or CPU/PPU interaction, step a `Machine` directly as `Machine_Tests` does.
 
 ## Conventions
 
@@ -121,7 +121,17 @@ Stores, transfers, SBC, PLP, SEC/SED/SEI and all undocumented opcodes have no un
 
 ## Known defects
 
-The running list. Check here first when a game misbehaves, add any new defect you find, and delete each entry in the commit that fixes it.
+The running list. Check here first when a game misbehaves, add any new defect you find, and delete each entry in the commit that fixes it. Names in parentheses are the test ROMs that show the defect, from https://github.com/christopherpow/nes-test-roms.
+
+**Games fail to run**
+- 13 undocumented opcodes are not implemented and throw: `$0B $2B $4B $6B $8B $93 $9B $9C $9E $9F $AB $BB $CB`. (`instr_test-v5` 03 and 07. The other 12 unmapped opcodes halt a real CPU too.)
+
+**Timing**
+- An NMI raised by enabling it during vblank is taken right after the instruction that enabled it. Hardware runs one more instruction first. (`ppu_vbl_nmi` 04)
+- The PPU only catches up after each whole CPU instruction, so reading `$2002` or writing `$2000`/`$2001` within a few cycles of vblank starting or ending sees the wrong state. Fixing this means ticking the PPU on every CPU memory access. (`ppu_vbl_nmi` 02, 03, 05, 06, 08, probably 10, and `vbl_clear_time`)
+
+**Rendering**
+- Sprite 0 hit is reported at X = 255, where hardware never does. (`sprite_hit_tests` 06)
 
 **Host API**
 - `TotalFrames` keeps counting across `Start()` calls, while the README says it counts since the emulator was started, as the cycle counters do.
