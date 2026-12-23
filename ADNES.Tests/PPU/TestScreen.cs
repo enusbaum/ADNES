@@ -43,13 +43,17 @@ namespace ADNES.Tests.PPU
 
         public const byte Backdrop = 0x00;
 
-        private readonly NROM _mapper;
+        private readonly IMapper _mapper;
 
         public Core PPU { get; }
 
-        public TestScreen(NametableMirroring mirroring = NametableMirroring.Vertical)
+        public TestScreen(NametableMirroring mirroring = NametableMirroring.Vertical) : this(new NROM(new byte[1], null, mirroring))
         {
-            _mapper = new NROM(new byte[1], null, mirroring);
+        }
+
+        public TestScreen(IMapper mapper)
+        {
+            _mapper = mapper;
             PPU = new Core(_mapper, (oam, _, _) => oam);
 
             for (var i = 0; i < 32; i++)

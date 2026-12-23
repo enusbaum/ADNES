@@ -62,6 +62,7 @@ namespace ADNES.PPU
         private readonly SpriteEvaluation _spriteEvaluation = new();
         private readonly Sprite[] _sprites = new Sprite[SpriteEvaluation.MaxSprites]; //Sprites on the current scanline
         private int _spriteCount;
+        private byte _spritePatternLow;
 
         //Constants
         //https://wiki.nesdev.com/w/index.php/PPU_rendering
@@ -395,7 +396,9 @@ namespace ADNES.PPU
             //Find the Sprites on the next scanline during cycles 65-256, then load them
             if (_scanLineState.IsFlagSet(ScanLineStateFlags.Visible))
                 EvaluateSprites();
-            if (_currentCycle == 257)
+            if (_currentCycle is >= 257 and <= 320 &&
+                (_scanLineState.IsFlagSet(ScanLineStateFlags.Visible) ||
+                 _scanLineState.IsFlagSet(ScanLineStateFlags.PreRender)))
                 LoadSprites();
 
             //Time to render a Pixel?
@@ -479,33 +482,55 @@ namespace ADNES.PPU
         }
 
         /// <summary>
-        ///     Loads the Sprites that were found for the next scanline
+        ///     Loads the Sprites that were found for the next scanline, which takes 8 cycles for each of them
+        ///
+        ///     It always loads 8, even if there are fewer. Those aren't drawn, but some cartridges depend on the reads to know
+        ///     which part of the scanline the PPU is at.
+        ///
+        ///     https://www.nesdev.org/wiki/PPU_rendering#Cycles_257-320
         /// </summary>
         private void LoadSprites()
         {
-            _spriteCount = _spriteEvaluation.Count;
+            if (_currentCycle == 257)
+                _spriteCount = 0;
 
-            for (var i = 0; i < _spriteCount; i++)
-                _sprites[i] = LoadSprite(i);
+            var index = (_currentCycle - 257) / 8;
+
+            switch (_currentCycle % 8)
+            {
+                case 5:
+                    _spritePatternLow = PPUMemory.ReadByte(SpritePatternAddress(index));
+                    break;
+                //The second half of the pattern is 8 bytes after the first
+                case 7:
+                    var data = _spriteEvaluation.GetSprite(index);
+                    _sprites[index] = new Sprite(data[3], data[2], _spritePatternLow, PPUMemory.ReadByte(SpritePatternAddress(index) + 8),
+                        index == 0 && _spriteEvaluation.FoundSpriteZero);
+
+                    if (index < _spriteEvaluation.Count)
+                        _spriteCount++;
+                    break;
+            }
 
             //None are found on the pre-render scanline, so there are never any on the first one
-            _spriteEvaluation.Start(0);
+            if (_currentCycle == 320)
+                _spriteEvaluation.Start(0);
         }
 
         /// <summary>
-        ///     Loads the row of a Sprite's tile that's on the next scanline
+        ///     Finds the row of a Sprite's tile that's on the next scanline
         ///
         ///     https://www.nesdev.org/wiki/PPU_pattern_tables
         /// </summary>
         /// <param name="index">Index of the Sprite in secondary OAM</param>
-        private Sprite LoadSprite(int index)
+        private int SpritePatternAddress(int index)
         {
-            var data = _spriteEvaluation.SecondaryOAM.AsSpan(index * SpriteEvaluation.BytesPerSprite,
-                SpriteEvaluation.BytesPerSprite);
-            var (y, tile, attributes, x) = (data[0], data[1], data[2], data[3]);
+            var data = _spriteEvaluation.GetSprite(index);
+            var (y, tile, attributes) = (data[0], data[1], data[2]);
 
+            // The height is a power of 2, so this wraps the row for unused sprites that aren't on the scanline
             var height = SpriteHeight();
-            var row = (_currentScanline - y) % height;
+            var row = (_currentScanline - y) & (height - 1);
             if ((attributes & Sprite.FlipVertically) != 0)
                 row = height - 1 - row;
 
@@ -525,10 +550,7 @@ namespace ADNES.PPU
                     row += 8;
             }
 
-            var patternAddress = (isTable1 ? 0x1000 : 0x0000) + tile * 16 + row;
-
-            return new Sprite(x, attributes, PPUMemory.ReadByte(patternAddress), PPUMemory.ReadByte(patternAddress + 8),
-                index == 0 && _spriteEvaluation.FoundSpriteZero);
+            return (isTable1 ? 0x1000 : 0x0000) + tile * 16 + row;
         }
 
         /// <summary>

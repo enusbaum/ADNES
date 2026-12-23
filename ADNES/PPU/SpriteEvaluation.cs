@@ -1,4 +1,6 @@
-﻿namespace ADNES.PPU
+﻿using System;
+
+namespace ADNES.PPU
 {
     /// <summary>
     ///     Finds the sprites on the next scanline while the current one is being drawn
@@ -11,12 +13,12 @@
     internal class SpriteEvaluation
     {
         public const int MaxSprites = 8;
-        public const int BytesPerSprite = 4;
+        private const int BytesPerSprite = 4;
 
         /// <summary>
-        ///     The sprites that were found
+        ///     The sprites that were found, followed by those that are unused
         /// </summary>
-        public readonly byte[] SecondaryOAM = new byte[MaxSprites * BytesPerSprite];
+        private readonly byte[] _secondaryOAM = new byte[MaxSprites * BytesPerSprite];
 
         /// <summary>
         ///     Number of sprites that were found, up to 8
@@ -43,7 +45,14 @@
             _bytesLeftToCopy = 0;
             Count = 0;
             FoundSpriteZero = false;
+            Array.Fill(_secondaryOAM, (byte)0xFF);
         }
+
+        /// <summary>
+        ///     Returns the 4 bytes of one of the sprites that were found, or $FF for each of them if there are fewer than that
+        /// </summary>
+        /// <param name="index">0-7</param>
+        public ReadOnlySpan<byte> GetSprite(int index) => _secondaryOAM.AsSpan(index * BytesPerSprite, BytesPerSprite);
 
         /// <summary>
         ///     Reads the next byte from OAM, which takes the PPU two cycles
@@ -100,7 +109,7 @@
 
         private void CopyByte(byte value)
         {
-            SecondaryOAM[Count * BytesPerSprite + BytesPerSprite - _bytesLeftToCopy] = value;
+            _secondaryOAM[Count * BytesPerSprite + BytesPerSprite - _bytesLeftToCopy] = value;
             _address++;
             _bytesLeftToCopy--;
 
