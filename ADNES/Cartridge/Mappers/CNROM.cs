@@ -21,6 +21,8 @@ namespace ADNES.Cartridge.Mappers
         ///     CHR ROM
         ///
         ///     32KB Capacity, 8K Switchable Window
+        ///
+        ///     Some cartridges made after the NES was discontinued have up to 2MB
         /// </summary>
         private readonly byte[] _chrRom;
 
@@ -115,7 +117,7 @@ namespace ADNES.Cartridge.Mappers
             if (offset <= 0xFFFF)
             {
                 //Bits beyond the size of the ROM aren't connected, so the bank number wraps
-                _chrRomOffset = (data & 0x03) * 0x2000 % _chrRom.Length;
+                _chrRomOffset = data * 0x2000 % _chrRom.Length;
                 return;
             }
 

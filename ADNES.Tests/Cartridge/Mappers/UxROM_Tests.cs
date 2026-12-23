@@ -63,5 +63,20 @@ namespace ADNES.Tests.Cartridge.Mappers
 
             Assert.AreEqual(5, mapper.ReadByte(0x8000));
         }
+
+        /// <summary>
+        ///     Real cartridges have up to 16 banks, but some made since then have more
+        /// </summary>
+        [TestMethod]
+        [DataRow(32, 31)]
+        [DataRow(255, 254)]
+        public void BankSelect_UsesEveryBit(int prgBanks, int bank)
+        {
+            var mapper = CreateMapper(prgBanks);
+
+            mapper.WriteByte(0x8000, (byte)bank);
+
+            Assert.AreEqual((byte)bank, mapper.ReadByte(0x8000));
+        }
     }
 }

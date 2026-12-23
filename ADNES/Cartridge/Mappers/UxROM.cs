@@ -13,7 +13,7 @@ namespace ADNES.Cartridge.Mappers
         /// <summary>
         ///     PRG ROM
         ///
-        ///     256K Capacity
+        ///     256K Capacity, although some cartridges made after the NES was discontinued have up to 4MB
         /// </summary>
         private readonly byte[] _prgRom;
 
@@ -113,7 +113,7 @@ namespace ADNES.Cartridge.Mappers
             if (offset <= 0xFFFF)
             {
                 //Bits beyond the size of the ROM aren't connected, so the bank number wraps
-                _prgBank0Offset = (data & 0x0F) * 0x4000 % _prgRom.Length;
+                _prgBank0Offset = data * 0x4000 % _prgRom.Length;
                 return;
             }
 
