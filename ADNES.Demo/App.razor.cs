@@ -62,10 +62,10 @@ namespace ADNES.Demo
         ];
 
         /// <summary>
-        ///     The colors of the NES with and without emphasis, in the format that a canvas uses
+        ///     The colors of the NES with every tint, in the format that a canvas uses
         /// </summary>
         private static readonly uint[] Palette =
-            [.. ColorHelper.ColorPalette.Select(color => 0xFF000000 | (uint)color.B << 16 | (uint)color.G << 8 | color.R)];
+            [.. ColorHelper.TintedColorPalette.Select(color => 0xFF000000 | (uint)color.B << 16 | (uint)color.G << 8 | color.R)];
 
         private readonly uint[] _pixels = new uint[Emulator.Width * Emulator.Height];
 

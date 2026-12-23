@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using ADNES.APU.Output;
@@ -14,24 +15,36 @@ namespace ADNES
     ///
     ///     This class loads the Cartridge and runs the Machine (CPU, APU and PPU) at the desired speed, passing on frames and
     ///     their sound as they're completed.
+    ///
+    ///     There are two kinds of frames. ProcessFrameDelegate receives the colors only, and ProcessTintedFrameDelegate also how
+    ///     they're tinted.
     /// </summary>
-    /// <param name="processFrameDelegate">Called for every frame</param>
+    /// <param name="processTintedFrameDelegate">Called for every frame</param>
     /// <param name="emulatorSpeed"></param>
     /// <param name="processAudioDelegate">Called with the sound of every frame. Leave this out to run without sound.</param>
     public class Emulator(
-        Emulator.ProcessFrameDelegate processFrameDelegate,
+        Emulator.ProcessTintedFrameDelegate processTintedFrameDelegate,
         EmulatorSpeed emulatorSpeed = EmulatorSpeed.Normal,
         Emulator.ProcessAudioDelegate processAudioDelegate = null)
     {
         /// <summary>
-        ///    Delegate used to process a frame of data from the PPU
+        ///    Delegate used to process a frame of data from the PPU, without the tint that some games give the screen
+        /// </summary>
+        /// <param name="outputFrame">
+        ///     256x240 pixels, each of which is one of the 64 colors of the NES. ColorHelper and BitmapHelper convert these. Make a
+        ///     copy to keep it, as the array can be used again for the next frame.
+        /// </param>
+        public delegate void ProcessFrameDelegate(byte[] outputFrame);
+
+        /// <summary>
+        ///    Delegate used to process a frame of data from the PPU, including the tint that some games give the screen
         /// </summary>
         /// <param name="outputFrame">
         ///     256x240 pixels, which ColorHelper and BitmapHelper convert. Bits 0-5 of each are one of the 64 colors of the NES,
         ///     and bits 6, 7 and 8 tint it red, green and blue. The array is used again for the next frame, so make a copy to
         ///     keep it.
         /// </param>
-        public delegate void ProcessFrameDelegate(ushort[] outputFrame);
+        public delegate void ProcessTintedFrameDelegate(ushort[] outputFrame);
 
         /// <summary>
         ///    Delegate used to process the sound of a frame, which is called right after the one for the frame itself
@@ -131,21 +144,76 @@ namespace ADNES
         private CancellationTokenSource _stopSource = new();
 
         /// <summary>
-        ///     Creates an Emulator with a ROM already loaded
+        ///     Creates an Emulator with a ROM already loaded, which passes on frames with their tint
+        /// </summary>
+        /// <param name="rom">ROM in the iNES format</param>
+        /// <param name="processTintedFrameDelegate">Called for every frame</param>
+        /// <param name="emulatorSpeed"></param>
+        /// <param name="processAudioDelegate">Called with the sound of every frame. Leave this out to run without sound.</param>
+        public Emulator(
+            byte[] rom,
+            ProcessTintedFrameDelegate processTintedFrameDelegate,
+            EmulatorSpeed emulatorSpeed = EmulatorSpeed.Normal,
+            ProcessAudioDelegate processAudioDelegate = null) : this(processTintedFrameDelegate, emulatorSpeed, processAudioDelegate)
+        {
+            _romData = rom;
+            _cartridge = new NESCartridge(rom);
+            _state = EmulatorState.Stopped;
+        }
+
+        //These came first, so they have priority over the ones above if a lambda fits both (such as "frame => frames++").
+        //Without that, applications from before there was a choice wouldn't compile anymore.
+
+        /// <summary>
+        ///     Creates an Emulator that passes on frames without their tint
+        /// </summary>
+        /// <param name="processFrameDelegate">Called for every frame</param>
+        /// <param name="emulatorSpeed"></param>
+        /// <param name="processAudioDelegate">Called with the sound of every frame. Leave this out to run without sound.</param>
+        [OverloadResolutionPriority(1)]
+        public Emulator(
+            ProcessFrameDelegate processFrameDelegate,
+            EmulatorSpeed emulatorSpeed = EmulatorSpeed.Normal,
+            ProcessAudioDelegate processAudioDelegate = null)
+            : this(RemoveTint(processFrameDelegate), emulatorSpeed, processAudioDelegate)
+        {
+        }
+
+        /// <summary>
+        ///     Creates an Emulator with a ROM already loaded, which passes on frames without their tint
         /// </summary>
         /// <param name="rom">ROM in the iNES format</param>
         /// <param name="processFrameDelegate">Called for every frame</param>
         /// <param name="emulatorSpeed"></param>
         /// <param name="processAudioDelegate">Called with the sound of every frame. Leave this out to run without sound.</param>
+        [OverloadResolutionPriority(1)]
         public Emulator(
             byte[] rom,
             ProcessFrameDelegate processFrameDelegate,
             EmulatorSpeed emulatorSpeed = EmulatorSpeed.Normal,
-            ProcessAudioDelegate processAudioDelegate = null) : this(processFrameDelegate, emulatorSpeed, processAudioDelegate)
+            ProcessAudioDelegate processAudioDelegate = null)
+            : this(rom, RemoveTint(processFrameDelegate), emulatorSpeed, processAudioDelegate)
         {
-            _romData = rom;
-            _cartridge = new NESCartridge(rom);
-            _state = EmulatorState.Stopped;
+        }
+
+        /// <summary>
+        ///     Adapts a delegate that takes frames without their tint, which leaves the 6 bits of the color itself
+        /// </summary>
+        /// <param name="processFrameDelegate"></param>
+        /// <returns></returns>
+        private static ProcessTintedFrameDelegate RemoveTint(ProcessFrameDelegate processFrameDelegate)
+        {
+            if (processFrameDelegate == null)
+                return null;
+
+            return tintedFrame =>
+            {
+                var frame = new byte[tintedFrame.Length];
+                for (var i = 0; i < frame.Length; i++)
+                    frame[i] = (byte)(tintedFrame[i] & 0x3F);
+
+                processFrameDelegate(frame);
+            };
         }
 
         //Setup Emulator Components
@@ -173,7 +241,7 @@ namespace ADNES
         public void Start()
         {
             //Verify there's a delegate assigned to process frames
-            if (processFrameDelegate == null)
+            if (processTintedFrameDelegate == null)
                 throw new Exception("No Frame Processing Delegate Assigned");
 
             if (_romData == null)
@@ -258,7 +326,7 @@ namespace ADNES
                 //If this completed a frame, let's render it
                 if (machine.Step() && !stopToken.IsCancellationRequested)
                 {
-                    processFrameDelegate(machine.FrameBuffer);
+                    processTintedFrameDelegate(machine.FrameBuffer);
                     machine.RenderedFrames++;
 
                     if (audioOutput != null)

@@ -27,7 +27,7 @@ var emulator = new Emulator(rom, frame =>
     if (++frames != 300)
         return;
 
-    File.WriteAllBytes("screenshot.bmp", BitmapHelper.FromFrame(frame));
+    File.WriteAllBytes("screenshot.bmp", BitmapHelper.FromTintedFrame(frame));
     fiveSeconds.SetResult();
 });
 

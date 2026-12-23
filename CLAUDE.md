@@ -80,7 +80,7 @@ A dot-based renderer: each `Tick()` advances one dot, derives scanline and cycle
 - `SpriteEvaluation` finds the sprites of the next scanline while the current one is drawn, sprite overflow bug included. `LoadSprites` then fetches their patterns into `Sprite`s, always 8 of them.
 - Some mappers work out what the PPU is doing from the addresses that it reads, so the order and timing of its reads matter, including those it has no use for. `ReadVRAM` reports each one to `IMapper.WatchPPUAddress`. Outside of rendering the address is `PPUADDR`, and `isRead` is `false`.
 - `OpenBus` is the data bus behind the registers, where unconnected bits keep their last value until it fades. Every register access has to go through `WriteBus` or `ReadBus`.
-- Frame pixels have 9 bits: a palette index (`$00-$3F`) with the color emphasis bits of `PPUMASK` above it. `Helpers/ColorHelper` converts them to 32bpp BGRA and `Helpers/BitmapHelper` to a 24bpp BMP file. How much emphasis darkens a color is an approximation of the video signal.
+- Frame pixels have 9 bits: a palette index (`$00-$3F`) with the color emphasis bits of `PPUMASK` above it. `Helpers/ColorHelper` converts them to 32bpp BGRA and `Helpers/BitmapHelper` to a 24bpp BMP file. How much emphasis darkens a color is an approximation of the video signal. The public API calls it a tint. Hosts can also take frames as `byte[]` without it, as they had to until 1.2.0, and those constructors have to keep their `OverloadResolutionPriority`.
 
 ### Cartridge and mappers (`Cartridge/`)
 
@@ -109,7 +109,7 @@ Every cycle, `Mixer` combines the outputs of the channels and `Output/AudioOutpu
 - Each run has its own `Machine` and `CancellationToken`. `Start()` cancels the previous run without waiting for it, because it may be inside a host delegate that is waiting on the thread calling `Start()`. Keep per-run state in `Machine`, not in `Emulator`.
 - `Emulator.Run` never blocks and yields after every frame, because a browser has a single thread that it shares with the page.
 - The host's delegate runs synchronously on the emulation thread, so a slow delegate slows emulation.
-- Every frame passes the same live `FrameBuffer` array. `ColorHelper` and `BitmapHelper` also return shared static buffers. Hosts must copy anything they keep. The audio samples are a new array each time.
+- Every tinted frame passes the same live `FrameBuffer` array. `ColorHelper` and `BitmapHelper` also return shared static buffers. Hosts must copy anything they keep. The audio samples are a new array each time.
 - Exceptions in the loop, the delegate included, are swallowed by the unobserved task: frames stop while `IsRunning` stays `true`. When a ROM "hangs" or shows nothing, inspect `EmulatorTask.Exception` or drive `CPU.Core` directly to see the exception.
 
 ## Demo

@@ -1,26 +1,29 @@
 ﻿using System;
 using System.Drawing;
+using System.Runtime.CompilerServices;
 
 namespace ADNES.Helpers
 {
     /// <summary>
-    ///     This is a helper class that can convert the 9-bit value from the NES 2C02 PPU to an RGB Color
+    ///     This is a helper class that can convert the 8-bit value from the NES 2C02 PPU to an RGB Color
     ///
-    ///     Bits 0-5 are the color. Bits 6, 7 and 8 emphasize red, green and blue, which games use to tint or dim the screen.
+    ///     It also takes 9-bit values that include a tint. Bits 6, 7 and 8 of those emphasize red, green and blue.
     /// </summary>
     public static class ColorHelper
     {
         /// <summary>
         ///    The NES 2C02 Color Palette mapped to System.Drawing.Color
         ///
-        ///     Array offset is the 9-bit value from the NES 2C02 PPU, so the first 64 are the colors without any emphasis
+        ///     Array offset is the 8-bit value from the NES 2C02 PPU
         /// </summary>
-        public static readonly Color[] ColorPalette = new Color[0x200];
+        public static readonly Color[] ColorPalette = new Color[0x40];
 
         /// <summary>
-        ///     Number of colors without emphasis
+        ///    The Color Palette with every tint that games can give it, starting with none
+        ///
+        ///     Array offset is the 9-bit value from the NES 2C02 PPU
         /// </summary>
-        private const int Colors = 0x40;
+        public static readonly Color[] TintedColorPalette = new Color[ColorPalette.Length * 8];
 
         /// <summary>
         ///     What's left of a component when another one is emphasized. This is the average over all colors of what weakening
@@ -102,11 +105,10 @@ namespace ADNES.Helpers
             ColorPalette[0x3e] = Color.FromArgb(0, 0, 0);
             ColorPalette[0x3f] = Color.FromArgb(0, 0, 0);
 
-            //The rest are the same colors with every combination of the emphasis bits
-            for (var i = Colors; i < ColorPalette.Length; i++)
+            for (var i = 0; i < TintedColorPalette.Length; i++)
             {
-                var emphasis = i / Colors;
-                ColorPalette[i] = Emphasize(ColorPalette[i % Colors], (emphasis & 1) != 0, (emphasis & 2) != 0, (emphasis & 4) != 0);
+                var color = ColorPalette[i % ColorPalette.Length];
+                TintedColorPalette[i] = Emphasize(color, (i & 0x40) != 0, (i & 0x80) != 0, (i & 0x100) != 0);
             }
         }
 
@@ -129,19 +131,19 @@ namespace ADNES.Helpers
         }
 
         /// <summary>
-        ///     Takes in a 9-bit value representing a color in the NES 2C02 color palette and returns a System.Drawing.Color
+        ///     Takes in an 8-bit value representing a color in the NES 2C02 color palette and returns a System.Drawing.Color
         /// </summary>
         /// <param name="value"></param>
         /// <returns></returns>
-        public static Color GetColor(ushort value) => ColorPalette[value];
+        public static Color GetColor(byte value) => ColorPalette[value];
 
         /// <summary>
-        ///     Takes in a 9-bit value representing a color in the NES 2C02 color palette and returns a byte[] representing the
+        ///     Takes in an 8-bit value representing a color in the NES 2C02 color palette and returns a byte[] representing the
         ///     color in BGRA format
         /// </summary>
         /// <param name="value"></param>
         /// <returns></returns>
-        public static byte[] GetData(ushort value)
+        public static byte[] GetData(byte value)
         {
             if (value >= ColorPalette.Length)
                 throw new OverflowException($"Color Value {value:x} is an invalid NES palette color");
@@ -157,21 +159,45 @@ namespace ADNES.Helpers
         /// </summary>
         /// <param name="data"></param>
         /// <returns></returns>
-        public static ReadOnlySpan<byte> GetData(ReadOnlySpan<ushort> data)
+        public static ReadOnlySpan<byte> GetData(ReadOnlySpan<byte> data)
         {
             for (var i = 0; i < data.Length; i++)
             {
                 if (data[i] >= ColorPalette.Length)
                     throw new OverflowException($"Color Value {data[i]:x} is an invalid NES palette color");
 
-                var color = ColorPalette[data[i]];
-                FrameBuffer[i * 4] = color.B;
-                FrameBuffer[i * 4 + 1] = color.G;
-                FrameBuffer[i * 4 + 2] = color.R;
-                FrameBuffer[i * 4 + 3] = 255;
+                SetPixel(i, ColorPalette[data[i]]);
             }
 
             return FrameBuffer;
+        }
+
+        /// <summary>
+        ///     This method takes in a frame from the NES Emulator that includes its tint and converts it using the mapped color
+        ///     palette to a 32bpp BGRA Bitmap representation in a byte[] array.
+        /// </summary>
+        /// <param name="data"></param>
+        /// <returns></returns>
+        public static ReadOnlySpan<byte> GetData(ReadOnlySpan<ushort> data)
+        {
+            for (var i = 0; i < data.Length; i++)
+            {
+                if (data[i] >= TintedColorPalette.Length)
+                    throw new OverflowException($"Color Value {data[i]:x} is an invalid NES palette color");
+
+                SetPixel(i, TintedColorPalette[data[i]]);
+            }
+
+            return FrameBuffer;
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static void SetPixel(int index, Color color)
+        {
+            FrameBuffer[index * 4] = color.B;
+            FrameBuffer[index * 4 + 1] = color.G;
+            FrameBuffer[index * 4 + 2] = color.R;
+            FrameBuffer[index * 4 + 3] = 255;
         }
     }
 }

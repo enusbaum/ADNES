@@ -58,7 +58,7 @@ var emulator = new Emulator(rom, frame =>
     if (++frames != 300)
         return;
 
-    File.WriteAllBytes("screenshot.bmp", BitmapHelper.FromFrame(frame));
+    File.WriteAllBytes("screenshot.bmp", BitmapHelper.FromTintedFrame(frame));
     fiveSeconds.SetResult();
 });
 
@@ -86,8 +86,10 @@ void ProcessFrame(ushort[] frame)
 This is called for every frame, which is 256x240 pixels (`Emulator.Width` and `Emulator.Height`). The lower 6 bits of a pixel are one of the 64 colors that the NES has. The next 3 are its color emphasis, which some games use to tint the screen red, green or blue, or to dim it. `ADNES.Helpers` converts frames to something that you can show:
 
 - `ColorHelper.GetData(frame)` returns 32-bit pixels (BGRA), which is what most graphics libraries take
-- `BitmapHelper.FromFrame(frame)` returns a complete 24-bit BMP file
-- `ColorHelper.ColorPalette` has the color of every value that a pixel can have, to do the conversion on your own
+- `BitmapHelper.FromTintedFrame(frame)` returns a complete 24-bit BMP file
+- `ColorHelper.TintedColorPalette` has the color of every value that a pixel can have, to do the conversion on your own
+
+If you don't need the tint, take a `byte[]` instead. Everything else about the picture is the same, and each pixel is just one of the 64 colors. Use `BitmapHelper.From8bpp` and `ColorHelper.ColorPalette` for those. You also get a `byte[]` from a lambda that would work with both, unless you write its type: `(ushort[] frame) => ...`.
 
 ## Sound
 

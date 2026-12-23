@@ -52,7 +52,7 @@ namespace ADNES.Tests.Helpers
         [TestMethod]
         public void GetData_Frame_ConvertsEveryPixelToBGRA()
         {
-            var frame = new ushort[Emulator.Width * Emulator.Height];
+            var frame = new byte[Emulator.Width * Emulator.Height];
             frame[0] = 0x16;
             frame[1] = 0x12;
             frame[^1] = 0x1A;
@@ -68,15 +68,15 @@ namespace ADNES.Tests.Helpers
         [TestMethod]
         public void LastColor_IsValid()
         {
-            CollectionAssert.AreEqual(new byte[] { 0, 0, 0, 255 }, ColorHelper.GetData(0x1FF));
-            CollectionAssert.AreEqual(new byte[] { 0, 0, 0, 255 }, ColorHelper.GetData(new ushort[] { 0x1FF })[..4].ToArray());
+            CollectionAssert.AreEqual(new byte[] { 0, 0, 0, 255 }, ColorHelper.GetData(0x3F));
+            CollectionAssert.AreEqual(new byte[] { 0, 0, 0, 255 }, ColorHelper.GetData(new byte[] { 0x3F })[..4].ToArray());
         }
 
         [TestMethod]
         public void InvalidColor_Throws()
         {
-            Assert.ThrowsException<OverflowException>(() => ColorHelper.GetData(0x200));
-            Assert.ThrowsException<OverflowException>(() => { ColorHelper.GetData(new ushort[] { 0x1FF, 0x200 }); });
+            Assert.ThrowsException<OverflowException>(() => ColorHelper.GetData(0x40));
+            Assert.ThrowsException<OverflowException>(() => { ColorHelper.GetData(new byte[] { 0x3F, 0x40 }); });
         }
 
         /// <summary>
@@ -93,29 +93,56 @@ namespace ADNES.Tests.Helpers
         [DataRow(0x170, 198, 168, 198, DisplayName = "Red and blue")]
         [DataRow(0x1B0, 167, 200, 198, DisplayName = "Green and blue")]
         [DataRow(0x1F0, 167, 168, 167, DisplayName = "All")]
-        public void Emphasis_DarkensTheOtherComponents(int white, int red, int green, int blue)
+        public void Tint_DarkensTheOtherComponents(int white, int red, int green, int blue)
         {
-            Assert.AreEqual(Color.FromArgb(red, green, blue), ColorHelper.GetColor((ushort)white));
-            CollectionAssert.AreEqual(new byte[] { (byte)blue, (byte)green, (byte)red, 255 }, ColorHelper.GetData((ushort)white));
+            Assert.AreEqual(Color.FromArgb(red, green, blue), ColorHelper.TintedColorPalette[white]);
             CollectionAssert.AreEqual(new byte[] { (byte)blue, (byte)green, (byte)red, 255 },
                 ColorHelper.GetData(new[] { (ushort)white })[..4].ToArray());
         }
 
         /// <summary>
-        ///     It applies to every color, and leaves the last two columns black
+        ///     The first 64 are the colors as they are. Emphasizing everything dims all of them, and leaves the last two columns
+        ///     black.
         /// </summary>
         [TestMethod]
-        public void Emphasis_OfAllComponents_DimsEveryColor()
+        public void TintedColorPalette_StartsWithoutTintAndEndsDimmed()
         {
-            for (var color = 0; color < 0x40; color++)
-            {
-                var normal = ColorHelper.GetColor((ushort)color);
-                var dimmed = ColorHelper.GetColor((ushort)(0x1C0 | color));
+            Assert.AreEqual(0x40, ColorHelper.ColorPalette.Length);
+            Assert.AreEqual(0x200, ColorHelper.TintedColorPalette.Length);
 
-                Assert.AreEqual(normal.R * 0.84 * 0.84, dimmed.R, 0.51, $"${color:X2}");
-                Assert.AreEqual(normal.G * 0.84 * 0.84, dimmed.G, 0.51, $"${color:X2}");
-                Assert.AreEqual(normal.B * 0.84 * 0.84, dimmed.B, 0.51, $"${color:X2}");
+            for (var i = 0; i < 0x40; i++)
+            {
+                var color = ColorHelper.ColorPalette[i];
+                var dimmed = ColorHelper.TintedColorPalette[0x1C0 + i];
+
+                Assert.AreEqual(color, ColorHelper.TintedColorPalette[i], $"${i:X2}");
+                Assert.AreEqual(color.R * 0.84 * 0.84, dimmed.R, 0.51, $"${i:X2}");
+                Assert.AreEqual(color.G * 0.84 * 0.84, dimmed.G, 0.51, $"${i:X2}");
+                Assert.AreEqual(color.B * 0.84 * 0.84, dimmed.B, 0.51, $"${i:X2}");
             }
+        }
+
+        /// <summary>
+        ///     Without any tint, both kinds of frames look the same
+        /// </summary>
+        [TestMethod]
+        public void GetData_TintedFrame_MatchesFrameWithTheSameColors()
+        {
+            var frame = new byte[Emulator.Width * Emulator.Height];
+            for (var i = 0; i < frame.Length; i++)
+                frame[i] = (byte)(i % 0x40);
+
+            var expected = ColorHelper.GetData(frame).ToArray();
+            var actual = ColorHelper.GetData(Array.ConvertAll(frame, pixel => (ushort)pixel)).ToArray();
+
+            CollectionAssert.AreEqual(expected, actual);
+        }
+
+        [TestMethod]
+        public void InvalidTintedColor_Throws()
+        {
+            CollectionAssert.AreEqual(new byte[] { 0, 0, 0, 255 }, ColorHelper.GetData(new ushort[] { 0x1FF })[..4].ToArray());
+            Assert.ThrowsException<OverflowException>(() => { ColorHelper.GetData(new ushort[] { 0x1FF, 0x200 }); });
         }
     }
 }

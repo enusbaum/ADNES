@@ -18,7 +18,7 @@ namespace ADNES.Tests
     {
         private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
 
-        private readonly ushort[] _lastFrame = new ushort[Emulator.Width * Emulator.Height];
+        private readonly byte[] _lastFrame = new byte[Emulator.Width * Emulator.Height];
 
         [TestMethod]
         public void Frame_ShowsWhatTheROMDraws()
@@ -29,6 +29,63 @@ namespace ADNES.Tests
 
             AssertColorIsShown(0x2A);
             emulator.Stop();
+        }
+
+        /// <summary>
+        ///     Bytes only have room for the color itself, so that's what is left of a tinted pixel
+        /// </summary>
+        [TestMethod]
+        [DataRow(0x00)]
+        [DataRow(0x20, DisplayName = "Red")]
+        [DataRow(0xE0, DisplayName = "Dimmed")]
+        public void Frame_InBytes_HasTheColorsWithoutTheirTint(int mask)
+        {
+            var emulator = CreateEmulator(ShowColor(0x2A, (byte)mask));
+
+            emulator.Start();
+
+            AssertColorIsShown(0x2A);
+            emulator.Stop();
+        }
+
+        [TestMethod]
+        [DataRow(0x00, 0x02A)]
+        [DataRow(0x20, 0x06A, DisplayName = "Red")]
+        [DataRow(0xE0, 0x1EA, DisplayName = "Dimmed")]
+        public void TintedFrame_HasTheTintAsWell(int mask, int expected)
+        {
+            var lastFrame = new ushort[Emulator.Width * Emulator.Height];
+            var emulator = new Emulator(ShowColor(0x2A, (byte)mask), (ushort[] frame) => frame.CopyTo(lastFrame, 0), EmulatorSpeed.Turbo);
+
+            emulator.Start();
+
+            Assert.IsTrue(SpinWait.SpinUntil(() => Array.TrueForAll(lastFrame, pixel => pixel == expected), Timeout));
+            emulator.Stop();
+        }
+
+        /// <summary>
+        ///     Applications from before there was a choice don't say which one they take, and have to keep working
+        /// </summary>
+        [TestMethod]
+        public void Frame_IsInBytesIfTheDelegateTakesEither()
+        {
+            object frameOfLoadedROM = null;
+            object frameOfConstructor = null;
+            var emulators = new[]
+            {
+                new Emulator(frame => frameOfLoadedROM = frame, EmulatorSpeed.Turbo),
+                new Emulator(ShowColor(0x2A), frame => frameOfConstructor = frame, EmulatorSpeed.Turbo)
+            };
+
+            emulators[0].LoadRom(ShowColor(0x2A));
+            foreach (var emulator in emulators)
+                emulator.Start();
+
+            Assert.IsTrue(SpinWait.SpinUntil(() => frameOfLoadedROM != null && frameOfConstructor != null, Timeout));
+            foreach (var emulator in emulators)
+                emulator.Stop();
+            Assert.IsInstanceOfType<byte[]>(frameOfLoadedROM);
+            Assert.IsInstanceOfType<byte[]>(frameOfConstructor);
         }
 
         [TestMethod]
@@ -211,12 +268,18 @@ namespace ADNES.Tests
         public void Start_WithoutDelegate_Throws() =>
             Assert.ThrowsException<Exception>(() => new Emulator(ShowColor(0x2A), null).Start());
 
+        [TestMethod]
+        public void Start_WithoutTintedDelegate_Throws() =>
+            Assert.ThrowsException<Exception>(() => new Emulator(ShowColor(0x2A), processTintedFrameDelegate: null).Start());
+
         private Emulator CreateEmulator(byte[] rom) => new(rom, frame => frame.CopyTo(_lastFrame, 0), EmulatorSpeed.Turbo);
 
         /// <summary>
         ///     Builds a ROM that sets the backdrop color, which fills the screen while rendering is disabled
         /// </summary>
-        private static byte[] ShowColor(byte color) => TestRom.BuildProgram(
+        /// <param name="color"></param>
+        /// <param name="mask">PPUMASK, of which bits 5-7 tint the screen</param>
+        private static byte[] ShowColor(byte color, byte mask = 0) => TestRom.BuildProgram(
             0xA9, 0x3F,         //$C000 LDA #$3F
             0x8D, 0x06, 0x20,   //      STA $2006
             0xA9, 0x00,         //      LDA #$00
@@ -226,7 +289,9 @@ namespace ADNES.Tests
             0xA9, 0x00,         //      LDA #$00
             0x8D, 0x06, 0x20,   //      STA $2006
             0x8D, 0x06, 0x20,   //      STA $2006
-            0x4C, 0x19, 0xC0);  //$C019 JMP $C019
+            0xA9, mask,         //      LDA #mask
+            0x8D, 0x01, 0x20,   //      STA $2001
+            0x4C, 0x1E, 0xC0);  //$C01E JMP $C01E
 
         private void AssertColorIsShown(byte color) =>
             Assert.IsTrue(SpinWait.SpinUntil(() => Array.TrueForAll(_lastFrame, pixel => pixel == color), Timeout),

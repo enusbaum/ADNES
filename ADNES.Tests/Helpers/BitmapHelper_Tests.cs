@@ -15,9 +15,9 @@ namespace ADNES.Tests.Helpers
         private const int ImageSize = 256 * 240 * 3;
 
         [TestMethod]
-        public void FromFrame_WritesHeader()
+        public void From8bpp_WritesHeader()
         {
-            var file = BitmapHelper.FromFrame(new ushort[256 * 240]).ToArray();
+            var file = BitmapHelper.From8bpp(new byte[256 * 240]).ToArray();
 
             Assert.AreEqual(HeaderSize + ImageSize, file.Length);
             Assert.AreEqual((byte)'B', file[0]);
@@ -41,13 +41,13 @@ namespace ADNES.Tests.Helpers
         [DataRow(255, 0, 239 * 256 + 255, DisplayName = "Top right")]
         [DataRow(0, 239, 0, DisplayName = "Bottom left")]
         [DataRow(10, 100, 139 * 256 + 10)]
-        public void FromFrame_WritesRowsFromBottomToTop(int x, int y, int expectedPixel)
+        public void From8bpp_WritesRowsFromBottomToTop(int x, int y, int expectedPixel)
         {
-            var frame = new ushort[256 * 240];
-            Array.Fill(frame, (ushort)0x0F);
+            var frame = new byte[256 * 240];
+            Array.Fill(frame, (byte)0x0F);
             frame[y * 256 + x] = 0x16;
 
-            var image = BitmapHelper.FromFrame(frame)[HeaderSize..].ToArray();
+            var image = BitmapHelper.From8bpp(frame)[HeaderSize..].ToArray();
 
             CollectionAssert.AreEqual(new byte[] { 32, 34, 152 }, image[(expectedPixel * 3)..(expectedPixel * 3 + 3)]);
             Assert.AreEqual(32 + 34 + 152, Sum(image));
@@ -59,6 +59,19 @@ namespace ADNES.Tests.Helpers
                     sum += value;
                 return sum;
             }
+        }
+
+        [TestMethod]
+        public void FromTintedFrame_WritesTintedColors()
+        {
+            var frame = new ushort[256 * 240];
+            frame[^256] = 0x070; //White with red emphasis, in the bottom left corner
+
+            var file = BitmapHelper.FromTintedFrame(frame).ToArray();
+
+            Assert.AreEqual(HeaderSize + ImageSize, file.Length);
+            CollectionAssert.AreEqual(new byte[] { 198, 200, 236 }, file[HeaderSize..(HeaderSize + 3)]);
+            CollectionAssert.AreEqual(new byte[] { 84, 84, 84 }, file[^3..]);
         }
     }
 }

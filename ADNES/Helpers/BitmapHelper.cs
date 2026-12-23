@@ -36,19 +36,20 @@ namespace ADNES.Helpers
         }
 
         /// <summary>
-        ///     Converts a frame from the NES Emulator to a 24bpp BMP image file
+        ///     Converts the 8bpp Bitmap data from the NES PPU to a 24bpp BMP image file
         /// </summary>
-        /// <param name="frame"></param>
+        /// <param name="inputBitmap"></param>
         /// <returns></returns>
-        public static Span<byte> FromFrame(ReadOnlySpan<ushort> frame) => From32bpp(ColorHelper.GetData(frame));
+        public static Span<byte> From8bpp(ReadOnlySpan<byte> inputBitmap) =>
+            From32bpp(ColorHelper.GetData(inputBitmap));
 
         /// <summary>
-        ///     The previous name of FromFrame, from before pixels had more than 8 bits
+        ///     Converts a frame from the NES PPU that includes its tint to a 24bpp BMP image file
         /// </summary>
         /// <param name="frame"></param>
         /// <returns></returns>
-        [Obsolete("Use FromFrame instead")]
-        public static Span<byte> From8bpp(ReadOnlySpan<ushort> frame) => FromFrame(frame);
+        public static Span<byte> FromTintedFrame(ReadOnlySpan<ushort> frame) =>
+            From32bpp(ColorHelper.GetData(frame));
 
         /// <summary>
         ///    Converts the 32bpp Bitmap data to a 24bpp BMP image file
