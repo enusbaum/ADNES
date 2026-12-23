@@ -86,6 +86,66 @@ namespace ADNES.Tests
         }
 
         [TestMethod]
+        public void Start_WhileRunning_RestartsWithOneTask()
+        {
+            _emulator.Start();
+            WaitForFrames(1);
+            var previousTask = _emulator.EmulatorTask;
+
+            _emulator.Start();
+
+            Assert.IsTrue(previousTask.Wait(Timeout), "The previous Emulator Task is still running");
+            WaitForFrames(2);
+            Assert.IsTrue(_emulator.IsRunning);
+        }
+
+        [TestMethod]
+        public void Start_WhilePaused_RestartsWithOneTask()
+        {
+            _emulator.Start();
+            WaitForFrames(1);
+            PauseAndWait();
+            var previousTask = _emulator.EmulatorTask;
+
+            _emulator.Start();
+
+            Assert.IsTrue(previousTask.Wait(Timeout), "The previous Emulator Task is still running");
+            WaitForFrames(2);
+            Assert.AreEqual(EmulatorState.Running, _emulator.State);
+        }
+
+        [TestMethod]
+        public void Start_BeforePreviousTaskHasStopped_RestartsWithOneTask()
+        {
+            //Hold up the first frame, so the task can't end until after it's been restarted
+            using var firstFrame = new ManualResetEventSlim();
+            using var releaseFirstFrame = new ManualResetEventSlim();
+            var calls = 0;
+            _emulator = new Emulator(TestRom.BuildProgram(0x4C, 0x00, 0xC0), _ =>
+            {
+                if (Interlocked.Increment(ref calls) == 1)
+                {
+                    firstFrame.Set();
+                    releaseFirstFrame.Wait(Timeout);
+                }
+
+                Interlocked.Increment(ref _frames);
+            }, EmulatorSpeed.Turbo);
+
+            _emulator.Start();
+            var previousTask = _emulator.EmulatorTask;
+            Assert.IsTrue(firstFrame.Wait(Timeout));
+
+            _emulator.Stop();
+            _emulator.Start();
+            releaseFirstFrame.Set();
+
+            Assert.IsTrue(previousTask.Wait(Timeout), "The previous Emulator Task is still running");
+            WaitForFrames(2);
+            Assert.IsTrue(_emulator.IsRunning);
+        }
+
+        [TestMethod]
         public void Unpause_ResumesRenderingFrames()
         {
             _emulator.Start();

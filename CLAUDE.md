@@ -89,6 +89,7 @@ The channel classes only decode register bits. Nothing instantiates `APU.Core`, 
 
 ### Threading and buffers
 
+- Each run has its own `Machine` and `CancellationToken`. `Start()` cancels the previous run without waiting for it, because it may be inside a host delegate that is waiting on the thread calling `Start()`. Keep per-run state in `Machine`, not in `Emulator`.
 - The host's delegate runs synchronously on the emulation thread, so a slow delegate slows emulation.
 - Every frame passes the same live `FrameBuffer` array. `ColorHelper` and `BitmapHelper` also return shared static buffers. Hosts must copy anything they keep.
 - Exceptions in the loop, the delegate included, are swallowed by the unobserved task: frames stop while `IsRunning` stays `true`. When a ROM "hangs" or shows nothing, inspect `EmulatorTask.Exception` or drive `CPU.Core` directly to see the exception.
@@ -120,5 +121,6 @@ Stores, transfers, SBC, PLP, SEC/SED/SEI and all undocumented opcodes have no un
 
 The running list. Check here first when a game misbehaves, add any new defect you find, and delete each entry in the commit that fixes it.
 
-**Lifecycle**
-- `Start()` while already running, or right after `Stop()` before the loop has ended, runs two emulation loops at once on the same components.
+**Host API**
+- `TotalFrames` keeps counting across `Start()` calls, while the README says it counts since the emulator was started, as the cycle counters do.
+- `TotalCPUCycles` and `TotalPPUCycles` throw `NullReferenceException` before the first `Start()`.

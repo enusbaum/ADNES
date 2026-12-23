@@ -90,6 +90,11 @@ namespace ADNES
         /// </summary>
         private readonly AutoResetEvent _pauseEvent = new(false);
 
+        /// <summary>
+        ///     Used to stop the current Emulator Task, each one gets its own
+        /// </summary>
+        private CancellationTokenSource _stopSource = new();
+
         public Emulator(byte[] rom, ProcessFrameDelegate processFrameDelegate, EmulatorSpeed emulatorSpeed = EmulatorSpeed.Normal) : this(processFrameDelegate, emulatorSpeed)
         {
             _romData = rom;
@@ -115,6 +120,8 @@ namespace ADNES
 
         /// <summary>
         ///     News up and Starts the Emulator Task
+        ///
+        ///     If the Emulator is already running (or hasn't finished stopping), this restarts it from power-on
         /// </summary>
         public void Start()
         {
@@ -127,11 +134,18 @@ namespace ADNES
 
             //Reload the cartridge so we get a new mapper in its power-on state
             _cartridge.LoadROM(_romData);
-            _machine = new Machine(_cartridge.MemoryMapper, Controller1);
+            var machine = new Machine(_cartridge.MemoryMapper, Controller1);
+            _machine = machine;
+
+            //Stop any previous Emulator Task. We don't wait for it to end since that could deadlock if it's inside the
+            //frame delegate, which is fine because it only has access to its own Machine.
+            _stopSource.Cancel();
+            _stopSource = new CancellationTokenSource();
+            var stopToken = _stopSource.Token;
 
             IsRunning = true;
             _state = EmulatorState.Running;
-            EmulatorTask = new TaskFactory().StartNew(Run, TaskCreationOptions.LongRunning).Unwrap();
+            EmulatorTask = new TaskFactory().StartNew(() => Run(machine, stopToken), TaskCreationOptions.LongRunning).Unwrap();
         }
 
         /// <summary>
@@ -141,9 +155,7 @@ namespace ADNES
         {
             IsRunning = false;
             _state = EmulatorState.Stopped;
-
-            //If we're paused, wake up the Emulator Task so it can end
-            _pauseEvent.Set();
+            _stopSource.Cancel();
         }
 
         /// <summary>
@@ -172,29 +184,30 @@ namespace ADNES
         /// <summary>
         ///     Method used to Run the Emulator Task
         ///
-        ///     Task will run until the _powerOn value is set to false
+        ///     Task will run until the Emulator is stopped or restarted
         /// </summary>
-        private async Task Run()
+        /// <param name="machine">The Machine to run, which belongs to this Task alone</param>
+        /// <param name="stopToken">Signals this Task to stop</param>
+        private async Task Run(Machine machine, CancellationToken stopToken)
         {
             //Frame Timing Stopwatch
             var sw = Stopwatch.StartNew();
 
-            while (IsRunning)
+            while (IsRunning && !stopToken.IsCancellationRequested)
             {
-
                 //Monitor the PauseEvent to see if we need to pause the emulator
                 if (_state == EmulatorState.Paused)
                 {
-                    _pauseEvent.WaitOne();
+                    WaitHandle.WaitAny([_pauseEvent, stopToken.WaitHandle]);
 
                     //We may have been stopped while we were paused, so check again before carrying on
                     continue;
                 }
 
                 //If this completed a frame, let's render it
-                if (_machine.Step())
+                if (machine.Step() && !stopToken.IsCancellationRequested)
                 {
-                    processFrameDelegate(_machine.FrameBuffer);
+                    processFrameDelegate(machine.FrameBuffer);
                     TotalFrames++;
 
                     //Throttle our frame rate here to the desired rate (if required)
