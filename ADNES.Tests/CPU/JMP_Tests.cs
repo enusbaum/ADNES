@@ -54,5 +54,15 @@ namespace ADNES.Tests.CPU
             //Verify Cycles
             Assert.AreEqual(5u, cpu.Cycles);
         }
+
+        [TestMethod]
+        public void JMP_Absolute_ToEndOfPage()
+        {
+            var cpu = new Core(new NROM([0x4C, 0xFF, 0x12], null));
+
+            cpu.Tick();
+
+            Assert.AreEqual(0x12FF, cpu.PC);
+        }
     }
 }

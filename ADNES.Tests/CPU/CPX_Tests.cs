@@ -93,5 +93,22 @@ namespace ADNES.Tests.CPU
             Assert.AreEqual(false, cpu.Status.Zero);
         }
 
+        /// <summary>
+        ///     The operand is an address, so it can't be compared to directly
+        /// </summary>
+        [TestMethod]
+        [DataRow((byte)0xE4, DisplayName = "Zero Page")]
+        [DataRow((byte)0xEC, DisplayName = "Absolute")]
+        public void CPX_ComparesToMemory(byte opcode)
+        {
+            var cpu = new Core(new NROM([opcode, 0x10, 0x00], null)) { X = 0x42 };
+            cpu.CPUMemory.WriteByte(0x10, 0x42);
+
+            cpu.Tick();
+
+            Assert.IsTrue(cpu.Status.Zero);
+            Assert.IsTrue(cpu.Status.Carry);
+            Assert.IsFalse(cpu.Status.Negative);
+        }
     }
 }

@@ -299,5 +299,57 @@ namespace ADNES.Tests.CPU
             Assert.AreEqual(false, cpu.Status.Carry);
             Assert.AreEqual(false, cpu.Status.Negative);
         }
+
+        [TestMethod]
+        [DataRow(0x05, 0x03, true, 0x09, false, false, false, false, DisplayName = "With carry")]
+        [DataRow(0xFF, 0x00, true, 0x00, true, true, false, false, DisplayName = "Carry goes past 255")]
+        [DataRow(0x7F, 0x00, true, 0x80, false, false, true, true, DisplayName = "127 + carry overflows")]
+        [DataRow(0x7F, 0x01, false, 0x80, false, false, true, true, DisplayName = "127 + 1 overflows")]
+        [DataRow(0x80, 0xFF, false, 0x7F, true, false, false, true, DisplayName = "-128 + -1 overflows")]
+        [DataRow(0x7F, 0xFF, false, 0x7E, true, false, false, false, DisplayName = "127 + -1 doesn't overflow")]
+        public void ADC_AddsOperandAndCarry(int a, int operand, bool carryIn, int expected, bool carry, bool zero, bool negative, bool overflow)
+        {
+            var cpu = new Core(new NROM([0x69, (byte)operand], null)) { A = (byte)a };
+            cpu.Status.Carry = carryIn;
+
+            cpu.Tick();
+
+            Assert.AreEqual((byte)expected, cpu.A);
+            Assert.AreEqual(carry, cpu.Status.Carry, "Carry");
+            Assert.AreEqual(zero, cpu.Status.Zero, "Zero");
+            Assert.AreEqual(negative, cpu.Status.Negative, "Negative");
+            Assert.AreEqual(overflow, cpu.Status.Overflow, "Overflow");
+        }
+
+        [TestMethod]
+        public void ADC_EveryCombination()
+        {
+            var mapper = new RAMCartridge([0x69, 0x00]);
+            var cpu = new Core(mapper);
+
+            for (var a = 0; a <= 0xFF; a++)
+            {
+                for (var operand = 0; operand <= 0xFF; operand++)
+                {
+                    for (var carry = 0; carry <= 1; carry++)
+                    {
+                        mapper.WriteByte(0xC001, (byte)operand);
+                        cpu.PC = 0xC000;
+                        cpu.A = (byte)a;
+                        cpu.Status.Carry = carry == 1;
+
+                        cpu.Tick();
+
+                        //A signed result doesn't fit if both values have the same sign, but the result has the other one
+                        var result = (byte)(a + operand + carry);
+                        var overflow = (a >= 0x80) == (operand >= 0x80) && (result >= 0x80) != (a >= 0x80);
+
+                        if (cpu.A != result || cpu.Status.Carry != a + operand + carry > 0xFF || cpu.Status.Overflow != overflow ||
+                            cpu.Status.Zero != (result == 0) || cpu.Status.Negative != result >= 0x80)
+                            Assert.Fail($"{a:X2} + {operand:X2} + {carry}: {cpu.A:X2} {cpu.Status}");
+                    }
+                }
+            }
+        }
     }
 }

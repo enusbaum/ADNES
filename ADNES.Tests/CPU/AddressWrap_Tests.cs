@@ -96,5 +96,42 @@ namespace ADNES.Tests.CPU
 
             Assert.AreEqual(expected, cpu.PC);
         }
+
+        /// <summary>
+        ///     Indexing never leaves the zero page
+        /// </summary>
+        [TestMethod]
+        [DataRow(0xB5, DisplayName = "LDA $F0,X")]
+        [DataRow(0xB6, DisplayName = "LDX $F0,Y")]
+        public void ZeroPageIndexed_StaysInZeroPage(int opcode)
+        {
+            var cpu = new Core(new NROM([(byte)opcode, 0xF0], null)) { X = 0x20, Y = 0x20 };
+            cpu.CPUMemory.WriteByte(0x10, 0x42);
+            cpu.CPUMemory.WriteByte(0x110, 0x99);
+
+            cpu.Tick();
+
+            Assert.AreEqual(0x42, opcode == 0xB5 ? cpu.A : cpu.X);
+        }
+
+        /// <summary>
+        ///     A pointer at $FF continues at $00 instead of $100
+        /// </summary>
+        [TestMethod]
+        [DataRow((byte)0xA1, (byte)0xF0, 0x1200, DisplayName = "LDA ($F0,X)")]
+        [DataRow((byte)0xB1, (byte)0xFF, 0x120F, DisplayName = "LDA ($FF),Y")]
+        [DataRow((byte)0xB3, (byte)0xFF, 0x120F, DisplayName = "LAX ($FF),Y")]
+        public void ZeroPagePointer_StaysInZeroPage(byte opcode, byte operand, int expectedAddress)
+        {
+            var cpu = new Core(new NROM([opcode, operand], null)) { X = 0x0F, Y = 0x0F };
+            cpu.CPUMemory.WriteByte(0xFF, 0x00);
+            cpu.CPUMemory.WriteByte(0x00, 0x12);
+            cpu.CPUMemory.WriteByte(0x100, 0x05);
+            cpu.CPUMemory.WriteByte(expectedAddress, 0x42);
+
+            cpu.Tick();
+
+            Assert.AreEqual(0x42, cpu.A);
+        }
     }
 }
