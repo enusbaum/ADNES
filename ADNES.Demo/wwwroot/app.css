@@ -201,21 +201,16 @@ button:focus-visible { outline: 3px solid var(--console-white); outline-offset: 
 
 .keys {
     display: none;
-    margin: 0;
+    border-spacing: 0;
 }
 
 /* Only for those who have a keyboard */
 @media (min-aspect-ratio: 5/4) and (pointer: fine) {
-    .keys {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.4rem 1.6rem;
-    }
+    .keys { display: table; }
 }
 
-.keys div { display: flex; gap: 0.5rem; }
-.keys dt { color: var(--console-white); }
-.keys dd { margin: 0; }
+.keys th, .keys td { padding: 0.15rem 1.6rem 0.15rem 0; text-align: left; white-space: nowrap; }
+.keys th { color: var(--console-white); font-weight: inherit; }
 
 kbd {
     padding: 0.05rem 0.4rem;

@@ -62,6 +62,11 @@ namespace ADNES
         public readonly IController Controller1 = new NESController();
 
         /// <summary>
+        ///     Player 2 Controller for the Emulator
+        /// </summary>
+        public readonly IController Controller2 = new NESController();
+
+        /// <summary>
         ///     Flag to determine if the Emulator Task is currently running
         /// </summary>
         public bool IsRunning;
@@ -178,7 +183,7 @@ namespace ADNES
             var audioOutput = processAudioDelegate != null && _framesPerSecond != null
                 ? new AudioOutput(_framesPerSecond.Value)
                 : null;
-            var machine = new Machine(_cartridge.MemoryMapper, Controller1, audioOutput);
+            var machine = new Machine(_cartridge.MemoryMapper, Controller1, Controller2, audioOutput);
             _machine = machine;
 
             //Stop any previous Emulator Task. We don't wait for it to end since that could deadlock if it's inside the

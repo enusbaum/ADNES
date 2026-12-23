@@ -10,7 +10,7 @@ namespace ADNES.CPU
     ///     We use this to handle the CPU specific memory map
     ///     https://wiki.nesdev.com/w/index.php/CPU_memory_map
     /// </summary>
-    internal class Memory(IMapper memoryMapper, IController controller, APU.Core apu)
+    internal class Memory(IMapper memoryMapper, IController controller1, IController controller2, APU.Core apu)
     {
         /// <summary>
         ///    Internal CPU RAM (2kb)
@@ -65,9 +65,11 @@ namespace ADNES.CPU
                 return apu.ReadStatus();
             }
 
-            //Controller, which is only connected to the lowest bits
+            //Controllers, which are only connected to the lowest bits
             if (offset == 0x4016)
-                return (byte)(OpenBus | controller.ReadController());
+                return (byte)(OpenBus | controller1.ReadController());
+            if (offset == 0x4017)
+                return (byte)(OpenBus | controller2.ReadController());
 
             //Write-only registers, followed by functionality that is normally disabled
             if (offset <= 0x401F)
@@ -116,10 +118,11 @@ namespace ADNES.CPU
                 return;
             }
 
-            //Controller
+            //Controllers, which share this signal. Writes to $4017 are for the APU.
             if (offset == 0x4016)
             {
-                controller.SignalController(data);
+                controller1.SignalController(data);
+                controller2.SignalController(data);
                 return;
             }
 

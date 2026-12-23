@@ -32,7 +32,7 @@ The project started as my personal journey to learn more about the NES and its u
 What's still missing:
 
 - Saved games: battery-backed memory works while a game is running, but isn't kept afterwards
-- The second controller, the Zapper and other accessories
+- The Zapper and other accessories
 - Color emphasis, which some games use to tint the screen
 - PAL consoles, as games run at the speed of the NTSC version
 
@@ -98,14 +98,14 @@ void ProcessAudio(short[] samples)
 
 This is called right after each frame, with the sound that goes with it: about 800 samples, 16-bit mono, at 48 kHz (`Emulator.AudioSampleRate`). ADNES doesn't play them itself, because that works differently on every operating system. Pass them on to the audio library of your choice.
 
-## Controller
+## Controllers
 
 ```csharp
 emulator.Controller1.ButtonPress(Buttons.Start);
 emulator.Controller1.ButtonRelease(Buttons.Start);
 ```
 
-A button stays pressed until it's released, just like on a real controller. `Buttons` is in `ADNES.Controller.Enums`.
+A button stays pressed until it's released, just like on a real controller. `Buttons` is in `ADNES.Controller.Enums`. The second player has `Controller2`, which works the same way.
 
 ## Speed
 
@@ -151,12 +151,12 @@ python3 -m http.server 5230 -d ADNES.Demo/bin/Release/net11.0/publish/wwwroot
 
 Then open http://localhost:5230 and choose a ROM.
 
-| NES | Keyboard |
-|---|---|
-| Control pad | Arrow keys, or W, A, S and D |
-| B and A | Z and X, or comma and period |
-| Select | Shift |
-| Start | Enter |
+| NES | Player 1 | Player 2 |
+|---|---|---|
+| Control pad | Arrow keys | W, A, S and D |
+| B and A | Z and X, or comma and period | F and G |
+| Select | Shift | Q |
+| Start | Enter | E |
 
 `dotnet run --project ADNES.Demo` starts much faster and is fine for working on the page itself, but not for playing.
 

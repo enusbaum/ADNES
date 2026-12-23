@@ -38,7 +38,7 @@ emulator.Stop();
 
 ROMs have to be in the iNES format (`.nes`). ADNES doesn't come with any games.
 
-## Picture, Sound and Controller
+## Picture, Sound and Controllers
 
 ```csharp
 using ADNES;
@@ -49,7 +49,7 @@ using ADNES.Helpers;
 var emulator = new Emulator(rom, ProcessFrame, EmulatorSpeed.Normal, ProcessAudio);
 emulator.Start();
 
-//Buttons stay pressed until they're released
+//Buttons stay pressed until they're released. The second player has Controller2.
 emulator.Controller1.ButtonPress(Buttons.Start);
 emulator.Controller1.ButtonRelease(Buttons.Start);
 
@@ -81,7 +81,7 @@ Both methods are called on the thread of the emulator, and the frame is only val
 | 9 | MMC2 | Punch-Out!! |
 | 66 | GxROM | Super Mario Bros. / Duck Hunt |
 
-Not supported yet: saved games, a second controller and PAL games.
+Not supported yet: saved games and PAL games.
 
 ## Demo
 

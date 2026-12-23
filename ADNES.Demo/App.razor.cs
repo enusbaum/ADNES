@@ -17,18 +17,33 @@ namespace ADNES.Demo
         private const int MaxROMSize = 4 * 1024 * 1024;
 
         /// <summary>
-        ///     Keys by their position, so these are in the same place on every keyboard layout
+        ///     Keys of player 1 by their position, so these are in the same place on every keyboard layout
         /// </summary>
-        private static readonly Dictionary<string, Buttons> Keys = new()
+        private static readonly Dictionary<string, Buttons> Player1Keys = new()
         {
-            ["ArrowUp"] = Buttons.Up, ["KeyW"] = Buttons.Up,
-            ["ArrowDown"] = Buttons.Down, ["KeyS"] = Buttons.Down,
-            ["ArrowLeft"] = Buttons.Left, ["KeyA"] = Buttons.Left,
-            ["ArrowRight"] = Buttons.Right, ["KeyD"] = Buttons.Right,
+            ["ArrowUp"] = Buttons.Up,
+            ["ArrowDown"] = Buttons.Down,
+            ["ArrowLeft"] = Buttons.Left,
+            ["ArrowRight"] = Buttons.Right,
             ["KeyZ"] = Buttons.B, ["Comma"] = Buttons.B,
             ["KeyX"] = Buttons.A, ["Period"] = Buttons.A,
             ["ShiftLeft"] = Buttons.Select, ["ShiftRight"] = Buttons.Select,
             ["Enter"] = Buttons.Start
+        };
+
+        /// <summary>
+        ///     Keys of player 2, who sits on the left side of the keyboard
+        /// </summary>
+        private static readonly Dictionary<string, Buttons> Player2Keys = new()
+        {
+            ["KeyW"] = Buttons.Up,
+            ["KeyS"] = Buttons.Down,
+            ["KeyA"] = Buttons.Left,
+            ["KeyD"] = Buttons.Right,
+            ["KeyF"] = Buttons.B,
+            ["KeyG"] = Buttons.A,
+            ["KeyQ"] = Buttons.Select,
+            ["KeyE"] = Buttons.Start
         };
 
         /// <summary>
@@ -67,6 +82,9 @@ namespace ADNES.Demo
         /// </summary>
         private string? _problem;
 
+        /// <summary>
+        ///     Buttons to light up on the picture of the controller, which is the one of player 1
+        /// </summary>
         private Buttons _pressedButtons;
 
         private bool IsOn => _emulator is { IsRunning: true };
@@ -156,16 +174,31 @@ namespace ADNES.Demo
 
         private bool OnKey(string key, bool isPressed)
         {
-            if (!IsOn || !Keys.TryGetValue(key, out var button)) return false;
+            if (!IsOn) return false;
 
-            if (isPressed)
-                Press(button);
-            else
-                Release(button);
+            if (Player1Keys.TryGetValue(key, out var button))
+            {
+                if (isPressed)
+                    Press(button);
+                else
+                    Release(button);
 
-            //Shows the button on the controller, since this wasn't called by the page itself
-            StateHasChanged();
-            return true;
+                //Shows the button on the controller, since this wasn't called by the page itself
+                StateHasChanged();
+                return true;
+            }
+
+            if (Player2Keys.TryGetValue(key, out button))
+            {
+                if (isPressed)
+                    _emulator!.Controller2.ButtonPress(button);
+                else
+                    _emulator!.Controller2.ButtonRelease(button);
+
+                return true;
+            }
+
+            return false;
         }
 
         private void Press(Buttons button)

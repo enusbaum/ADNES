@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading;
+using ADNES.Controller;
 using ADNES.Controller.Enums;
 using ADNES.Enums;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -33,36 +34,59 @@ namespace ADNES.Tests
         [TestMethod]
         public void Controller1_IsReadByTheROM()
         {
-            //Shows color $20 for as long as A is pressed. It waits for vertical blank so the color doesn't change mid-frame.
-            var emulator = CreateEmulator(TestRom.BuildProgram(
-                0xAD, 0x02, 0x20,   //$C000 LDA $2002
-                0x10, 0xFB,         //      BPL $C000
-                0xA9, 0x01,         //      LDA #$01
-                0x8D, 0x16, 0x40,   //      STA $4016
-                0xA9, 0x00,         //      LDA #$00
-                0x8D, 0x16, 0x40,   //      STA $4016
-                0xA9, 0x3F,         //      LDA #$3F
-                0x8D, 0x06, 0x20,   //      STA $2006
-                0xA9, 0x00,         //      LDA #$00
-                0x8D, 0x06, 0x20,   //      STA $2006
-                0xAD, 0x16, 0x40,   //      LDA $4016
-                0x29, 0x01,         //      AND #$01
-                0x0A, 0x0A, 0x0A, 0x0A, 0x0A, //ASL x 5
-                0x8D, 0x07, 0x20,   //      STA $2007
-                0xA9, 0x00,         //      LDA #$00
-                0x8D, 0x06, 0x20,   //      STA $2006
-                0x8D, 0x06, 0x20,   //      STA $2006
-                0x4C, 0x00, 0xC0)); //      JMP $C000
+            var emulator = CreateEmulator(ShowWhileAIsPressed(0x16));
 
+            AssertOnlyReads(emulator, emulator.Controller1, emulator.Controller2);
+        }
+
+        [TestMethod]
+        public void Controller2_IsReadByTheROM()
+        {
+            var emulator = CreateEmulator(ShowWhileAIsPressed(0x17));
+
+            AssertOnlyReads(emulator, emulator.Controller2, emulator.Controller1);
+        }
+
+        /// <summary>
+        ///     Presses A on both controllers, of which the ROM reads only one
+        /// </summary>
+        private void AssertOnlyReads(Emulator emulator, IController controller, IController otherController)
+        {
             emulator.Start();
 
             AssertColorIsShown(0x00);
-            emulator.Controller1.ButtonPress(Buttons.A);
+            controller.ButtonPress(Buttons.A);
             AssertColorIsShown(0x20);
-            emulator.Controller1.ButtonRelease(Buttons.A);
+            otherController.ButtonPress(Buttons.A);
+            controller.ButtonRelease(Buttons.A);
             AssertColorIsShown(0x00);
             emulator.Stop();
         }
+
+        /// <summary>
+        ///     Builds a ROM that shows color $20 for as long as A is pressed. It waits for vertical blank so the color doesn't
+        ///     change mid-frame.
+        /// </summary>
+        /// <param name="register">$16 to read controller 1 at $4016, or $17 to read controller 2 at $4017</param>
+        private static byte[] ShowWhileAIsPressed(byte register) => TestRom.BuildProgram(
+            0xAD, 0x02, 0x20,   //$C000 LDA $2002
+            0x10, 0xFB,         //      BPL $C000
+            0xA9, 0x01,         //      LDA #$01
+            0x8D, 0x16, 0x40,   //      STA $4016
+            0xA9, 0x00,         //      LDA #$00
+            0x8D, 0x16, 0x40,   //      STA $4016
+            0xA9, 0x3F,         //      LDA #$3F
+            0x8D, 0x06, 0x20,   //      STA $2006
+            0xA9, 0x00,         //      LDA #$00
+            0x8D, 0x06, 0x20,   //      STA $2006
+            0xAD, register, 0x40, //    LDA $4016 or $4017
+            0x29, 0x01,         //      AND #$01
+            0x0A, 0x0A, 0x0A, 0x0A, 0x0A, //ASL x 5
+            0x8D, 0x07, 0x20,   //      STA $2007
+            0xA9, 0x00,         //      LDA #$00
+            0x8D, 0x06, 0x20,   //      STA $2006
+            0x8D, 0x06, 0x20,   //      STA $2006
+            0x4C, 0x00, 0xC0);  //      JMP $C000
 
         /// <summary>
         ///     It can always take longer on a busy computer, but never less

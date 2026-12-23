@@ -20,7 +20,7 @@ namespace ADNES.Tests
         ///     Creates a Machine that's powered on with the given program at $C000
         /// </summary>
         private static Machine PowerOn(params byte[] program) =>
-            new(new NESCartridge(TestRom.BuildProgram(program)).MemoryMapper, new NESController());
+            new(new NESCartridge(TestRom.BuildProgram(program)).MemoryMapper, new NESController(), new NESController());
 
         /// <summary>
         ///     Steps the Machine and returns the number of CPU cycles that elapsed
@@ -164,7 +164,7 @@ namespace ADNES.Tests
             Machine machine = null;
             var mapper = new PPUAccessProbe(new NESCartridge(TestRom.BuildProgram([0xA2, 0x01, ..program])).MemoryMapper,
                 () => ppuCyclesAtAccess = machine.PPUCycles);
-            machine = new Machine(mapper, new NESController());
+            machine = new Machine(mapper, new NESController(), new NESController());
             machine.Step();
             var start = machine.PPUCycles;
 
@@ -182,7 +182,7 @@ namespace ADNES.Tests
             Machine machine = null;
             var mapper = new PPUAccessProbe(new NESCartridge(TestRom.BuildProgram(0x8D, 0x02, 0x20)).MemoryMapper,
                 () => ppuCyclesAtAccess = machine.PPUCycles);
-            machine = new Machine(mapper, new NESController());
+            machine = new Machine(mapper, new NESController(), new NESController());
 
             machine.Step();
 
@@ -233,7 +233,7 @@ namespace ADNES.Tests
             byte[] program = [0x58, 0xA9, 0x00, 0x8D, 0x17, 0x40, ..Enumerable.Repeat((byte)0xEA, nops), 0x4C, (byte)(6 + nops), 0xC0];
             var rom = TestRom.BuildProgram(program);
             rom[16 + 0x3FFF] = 0xD0; //IRQ Vector ($D000)
-            var machine = new Machine(new NESCartridge(rom).MemoryMapper, new NESController());
+            var machine = new Machine(new NESCartridge(rom).MemoryMapper, new NESController(), new NESController());
 
             for (var i = 0; i < 3; i++)
                 machine.Step();
@@ -274,7 +274,7 @@ namespace ADNES.Tests
             rom[16 + 0x3FFF] = 0xD0;                //IRQ Vector ($D000)
             byte[] handler = [0x8D, 0x00, 0xE0, 0x40]; //Acknowledge it, RTI
             handler.CopyTo(rom, 16 + 0x1000);
-            var machine = new Machine(new NESCartridge(rom).MemoryMapper, new NESController());
+            var machine = new Machine(new NESCartridge(rom).MemoryMapper, new NESController(), new NESController());
 
             //The NOP after the write still runs, then the IRQ takes 7 cycles along with 4 for the first instruction of the handler
             AssertSteps(machine, 2, 4, 2, 4, 4, 2, 11, 6, 2, 2);
@@ -294,7 +294,7 @@ namespace ADNES.Tests
                 0xA9, 0x00, 0x8D, 0x03, 0x40,
                 0x4C, 0x19, 0xC0);            //JMP to itself
             var output = new AudioOutput(framesPerSecond: 60);
-            var machine = new Machine(new NESCartridge(rom).MemoryMapper, new NESController(), output);
+            var machine = new Machine(new NESCartridge(rom).MemoryMapper, new NESController(), new NESController(), output);
 
             //The first frame is only a small part of one
             while (!machine.Step()) { }
@@ -404,7 +404,7 @@ namespace ADNES.Tests
 
                 //The console starts at cycle 4, and the 4th cycle of the LDA isn't counted yet
                 Assert.AreEqual((machine.CPUCycles - 4 + 3) * 3 + 2, machine.PPUCycles, $"Access {accesses}");
-            }), new NESController());
+            }), new NESController(), new NESController());
 
             while (machine.CPUCycles < 10_000)
                 machine.Step();
@@ -421,7 +421,7 @@ namespace ADNES.Tests
             var rom = TestRom.BuildProgram(PlaySample(0x00, 0x01, 0x4C, 0x0F, 0xC0));
             rom[16 + 0x40] = 0x0F;
             var output = new AudioOutput(framesPerSecond: 60);
-            var machine = new Machine(new NESCartridge(rom).MemoryMapper, new NESController(), output);
+            var machine = new Machine(new NESCartridge(rom).MemoryMapper, new NESController(), new NESController(), output);
 
             while (!machine.Step()) { }
             output.TakeSamples();
@@ -458,7 +458,7 @@ namespace ADNES.Tests
                 var end = 0L;
                 Machine machine = null;
                 machine = new Machine(new PPUAccessProbe(new NESCartridge(TestRom.BuildProgram(program)).MemoryMapper,
-                    () => end = machine.CPUCycles), new NESController());
+                    () => end = machine.CPUCycles), new NESController(), new NESController());
 
                 for (var i = 0; i < StepsBeforeSample + oddInstruction.Length / 2 + 1 + nops; i++)
                     machine.Step();
@@ -488,7 +488,7 @@ namespace ADNES.Tests
                 0x58,                         //CLI
                 0xEA, 0xEA, 0xEA);
             rom[16 + 0x3FFF] = 0xD0;          //IRQ Vector ($D000)
-            var machine = new Machine(new NESCartridge(rom).MemoryMapper, new NESController());
+            var machine = new Machine(new NESCartridge(rom).MemoryMapper, new NESController(), new NESController());
 
             //The CLI and the first NOP take 3 cycles longer, as the byte is read. The next one sees the IRQ.
             AssertSteps(machine, 2, 4, 2, 4, 2, 4, 2, 5, 13);
@@ -507,7 +507,7 @@ namespace ADNES.Tests
             for (var i = 0; i < 256; i++)
                 rom[16 + 0x100 + i] = (byte)(255 - i);
             var mapper = new NESCartridge(rom).MemoryMapper;
-            var machine = new Machine(mapper, new NESController());
+            var machine = new Machine(mapper, new NESController(), new NESController());
 
             for (var i = 0; i < 4; i++)
                 machine.Step();

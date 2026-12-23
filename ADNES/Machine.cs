@@ -6,7 +6,7 @@ using ADNES.CPU;
 namespace ADNES
 {
     /// <summary>
-    ///     The NES itself: the CPU, APU and PPU wired up to a cartridge and controller, and the timing between them
+    ///     The NES itself: the CPU, APU and PPU wired up to a cartridge and controllers, and the timing between them
     ///
     ///     An instance represents the console from the moment it's powered on. To reset it, create a new one with a
     ///     newly loaded cartridge, since the PPU registers itself with the cartridge's mapper and can only do so once.
@@ -77,14 +77,16 @@ namespace ADNES
         ///     News up the NES components in their power-on state
         /// </summary>
         /// <param name="memoryMapper">Cartridge Memory Mapper</param>
-        /// <param name="controller">NES Controller (Player 1)</param>
+        /// <param name="controller1">NES Controller (Player 1)</param>
+        /// <param name="controller2">NES Controller (Player 2)</param>
         /// <param name="audioOutput">Where the sound goes, or null if nobody is listening</param>
-        public Machine(IMapper memoryMapper, IController controller, AudioOutput audioOutput = null)
+        public Machine(
+            IMapper memoryMapper, IController controller1, IController controller2, AudioOutput audioOutput = null)
         {
             _memoryMapper = memoryMapper;
             _ppu = new PPU.Core(memoryMapper, DMATransfer);
             _apu = new APU.Core(audioOutput);
-            _cpu = new Core(memoryMapper, controller, _apu) { Cycles = StartupCycles };
+            _cpu = new Core(memoryMapper, controller1, controller2, _apu) { Cycles = StartupCycles };
             _cpu.CPUMemory.Synchronize = Synchronize;
         }
 

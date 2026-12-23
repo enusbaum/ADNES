@@ -16,13 +16,14 @@ namespace ADNES.Tests.CPU
     public class Memory_Tests
     {
         private readonly RecordingMapper _mapper = new();
-        private readonly NESController _controller = new();
+        private readonly NESController _controller1 = new();
+        private readonly NESController _controller2 = new();
         private readonly ADNES.APU.Core _apu = new();
         private readonly Memory _memory;
 
         public Memory_Tests()
         {
-            _memory = new Memory(_mapper, _controller, _apu)
+            _memory = new Memory(_mapper, _controller1, _controller2, _apu)
             {
                 Synchronize = () => _mapper.Log.Add("Synchronize")
             };
@@ -189,21 +190,67 @@ namespace ADNES.Tests.CPU
         ///     https://www.nesdev.org/wiki/Controller_reading#Unconnected_data_lines_and_open_bus
         /// </summary>
         [TestMethod]
-        public void Controller_UnconnectedBitsAreOpenBus()
+        [DataRow(0x4016)]
+        [DataRow(0x4017)]
+        public void Controller_UnconnectedBitsAreOpenBus(int address)
         {
-            _controller.ButtonPress(Buttons.B);
+            _controller1.ButtonPress(Buttons.B);
+            _controller2.ButtonPress(Buttons.B);
+            LatchControllers();
+
+            Assert.AreEqual(0x40, _memory.ReadByte(address), "A");
+            Assert.AreEqual(0x41, _memory.ReadByte(address), "B");
+            Assert.AreEqual(0x40, _memory.ReadByte(address), "Select");
+        }
+
+        /// <summary>
+        ///     A single write tells both controllers to store their buttons, but each has its own address to read them from. Games
+        ///     usually read them in turns.
+        /// </summary>
+        [TestMethod]
+        public void Controllers_AreLatchedTogetherAndReadSeparately()
+        {
+            _controller1.ButtonPress(Buttons.A | Buttons.Start | Buttons.Right);
+            _controller2.ButtonPress(Buttons.B | Buttons.Start | Buttons.Left);
+            LatchControllers();
+
+            var buttons1 = 0;
+            var buttons2 = 0;
+            for (var i = 0; i < 8; i++)
+            {
+                buttons1 |= (_memory.ReadByte(0x4016) & 1) << i;
+                buttons2 |= (_memory.ReadByte(0x4017) & 1) << i;
+            }
+
+            Assert.AreEqual(Buttons.A | Buttons.Start | Buttons.Right, (Buttons)buttons1);
+            Assert.AreEqual(Buttons.B | Buttons.Start | Buttons.Left, (Buttons)buttons2);
+        }
+
+        /// <summary>
+        ///     Writes to the address of the second controller belong to the APU, so they don't start its sequence over
+        /// </summary>
+        [TestMethod]
+        public void Controller2_IsNotLatchedByItsOwnAddress()
+        {
+            _controller2.ButtonPress(Buttons.B);
+            LatchControllers();
+            _memory.ReadByte(0x4017);
+
+            _memory.WriteByte(0x4017, 1);
+            _memory.WriteByte(0x4017, 0);
+
+            Assert.AreEqual(0x41, _memory.ReadByte(0x4017), "B");
+        }
+
+        private void LatchControllers()
+        {
             _memory.WriteByte(0x4016, 1);
             _memory.WriteByte(0x4016, 0);
-
-            Assert.AreEqual(0x40, _memory.ReadByte(0x4016), "A");
-            Assert.AreEqual(0x41, _memory.ReadByte(0x4016), "B");
-            Assert.AreEqual(0x40, _memory.ReadByte(0x4016), "Select");
         }
 
         [TestMethod]
         [DataRow(0x4000, DisplayName = "Write-only APU register")]
         [DataRow(0x4014, DisplayName = "OAM DMA")]
-        [DataRow(0x4017, DisplayName = "Second controller, not connected")]
         [DataRow(0x401F, DisplayName = "Disabled test register")]
         public void NothingConnected_ReadsAsOpenBus(int address) => Assert.AreEqual(0x40, _memory.ReadByte(address));
 
