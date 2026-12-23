@@ -53,7 +53,7 @@ namespace ADNES.Tests.APU
         [TestMethod]
         [DataRow(1)]
         [DataRow(0xFF)]
-        [DataRow(0x3A5)]
+        [DataRow(0x7A5)]
         public void Period_SelectsLengthOfStep(int period)
         {
             var triangle = Play(period, KeepPlaying | 1);

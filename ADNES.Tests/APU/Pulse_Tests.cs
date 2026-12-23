@@ -59,10 +59,13 @@ namespace ADNES.Tests.APU
         [TestMethod]
         [DataRow(8)]
         [DataRow(0xFF)]
-        [DataRow(0x3A5)]
+        [DataRow(0x7A5)]
         public void Period_SelectsLengthOfWave(int period)
         {
             var pulse = Play(period, 0x80 | ConstantVolume | 9);
+
+            //Low notes are silent if the sweep could make them any lower, even when it's disabled
+            pulse.Write(1, 0x08);
 
             var output = Run(pulse, (period + 1) * 16).Split(' ');
 

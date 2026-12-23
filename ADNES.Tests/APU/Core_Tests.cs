@@ -134,6 +134,27 @@ namespace ADNES.Tests.APU
         }
 
         /// <summary>
+        ///     The metallic noise repeats 93 steps, so it has a pitch as well: 1,789,773 / (93 * 508) Hz
+        /// </summary>
+        [TestMethod]
+        public void Noise_RepeatsAtTheRightPitch()
+        {
+            _apu.Write(Status, 0x0F);
+            _apu.Write(0x400C, 0x3F);
+            _apu.Write(0x400E, 0x80 | 11);
+            _apu.Write(0x400F, 0x00);
+            Run(10_000);
+            _output.TakeSamples();
+
+            Run(93 * 508 * 2);
+            var samples = _output.TakeSamples();
+
+            var repeat = samples.Length / 2;
+            for (var i = 0; i < repeat; i++)
+                Assert.AreEqual(samples[i], samples[repeat + i], 2000);
+        }
+
+        /// <summary>
         ///     Games can end a note of the triangle more precisely, since this counter ticks twice as often and has more lengths
         /// </summary>
         [TestMethod]
@@ -158,6 +179,7 @@ namespace ADNES.Tests.APU
         [TestMethod]
         [DataRow(0x4000, DisplayName = "Pulse 1")]
         [DataRow(0x4004, DisplayName = "Pulse 2")]
+        [DataRow(0x400C, DisplayName = "Noise")]
         public void Volume_FadesOut(int register)
         {
             _apu.Write(Status, 0x0F);
@@ -165,7 +187,9 @@ namespace ADNES.Tests.APU
             _apu.Write(register + 2, 0x80);
             _apu.Write(register + 3, 0x01 << 3);
 
-            Assert.IsTrue(ListenFor(30_000) > 1000, "Start");
+            //Turning on the console makes a click, which isn't what this is about
+            Run(5_000);
+            Assert.IsTrue(ListenFor(25_000) > 1000, "Start");
 
             Run(30_000 * 4);
             Assert.IsTrue(ListenFor(30_000) < 10, "End");
@@ -187,10 +211,12 @@ namespace ADNES.Tests.APU
             _apu.Write(register + 1, 0x89);
             _apu.Write(register + 2, 16);
             _apu.Write(register + 3, 0x00);
-            Assert.IsTrue(ListenFor(10_000) > 1000);
 
-            //It slides at every half frame, which is about every 15,000 cycles. This listens between the first and the second.
-            Run(6_000);
+            //It slides at every half frame, which is about every 15,000 cycles. This listens before the first and before the
+            //second.
+            Run(5_000);
+            Assert.IsTrue(ListenFor(8_000) > 1000);
+            Run(3_000);
             Assert.AreEqual(canBeHeard, ListenFor(10_000) > 1000);
         }
 
