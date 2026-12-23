@@ -120,7 +120,7 @@ namespace ADNES.CPU
             _instructions[0x30] = new InstructionMetadata { Opcode = Opcode.BMI, AddressingMode = AddressingMode.Relative, PageBoundaryCheck = true, Length = 2, Cycles = 2, OpCodeExecution = BMI };
             _instructions[0xD0] = new InstructionMetadata { Opcode = Opcode.BNE, AddressingMode = AddressingMode.Relative, PageBoundaryCheck = true, Length = 2, Cycles = 2, OpCodeExecution = BNE };
             _instructions[0x10] = new InstructionMetadata { Opcode = Opcode.BPL, AddressingMode = AddressingMode.Relative, PageBoundaryCheck = true, Length = 2, Cycles = 2, OpCodeExecution = BPL };
-            _instructions[0x00] = new InstructionMetadata { Opcode = Opcode.BRK, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 1, Cycles = 7, OpCodeExecution = BRK };
+            _instructions[0x00] = new InstructionMetadata { Opcode = Opcode.BRK, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 0, Cycles = 7, OpCodeExecution = BRK };
             _instructions[0x50] = new InstructionMetadata { Opcode = Opcode.BVC, AddressingMode = AddressingMode.Relative, PageBoundaryCheck = true, Length = 2, Cycles = 2, OpCodeExecution = BVC };
             _instructions[0x70] = new InstructionMetadata { Opcode = Opcode.BVS, AddressingMode = AddressingMode.Relative, PageBoundaryCheck = true, Length = 2, Cycles = 2, OpCodeExecution = BVS };
             _instructions[0x18] = new InstructionMetadata { Opcode = Opcode.CLC, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 1, Cycles = 2, OpCodeExecution = CLC };
@@ -600,7 +600,8 @@ namespace ADNES.CPU
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private void BRK()
         {
-            Push((ushort)PC);
+            //The return address skips the padding byte that follows the opcode
+            Push((ushort)(PC + 2));
             Push((byte) (Status.ToByte() | 0b00010000));
             Status.InterruptDisable = true;
             PC = GetWord(0xFFFE);

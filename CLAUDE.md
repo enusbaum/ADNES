@@ -61,7 +61,7 @@ The mapper also owns `NametableMirroring`, which `PPU/Memory.cs` consults on eve
 
 The constructor builds a 256-entry `InstructionMetadata` table indexed by opcode byte, holding the addressing mode, length, base cycles and handler method. To add an opcode, add a table entry and a handler. Rules that are easy to miss:
 
-- `Tick()` adds `Length` to `PC` *after* the handler runs. Handlers that set an absolute `PC` (JMP, JSR, RTS, RTI) use `Length = 0`; branches keep `Length = 2` and rely on that addition.
+- `Tick()` adds `Length` to `PC` *after* the handler runs. Handlers that set an absolute `PC` (JMP, JSR, RTS, RTI, BRK) use `Length = 0`; branches keep `Length = 2` and rely on that addition.
 - `ResolveAddress()` has a side effect: it adds the page-crossing cycle when `PageBoundaryCheck` is true. Call it once per instruction in that case.
 - `Instruction` is a reference into the shared table, not a copy. Writing to its `Cycles` or `Length` changes that opcode permanently.
 - The common undocumented opcodes are implemented. The 25 unmapped ones are `null` entries and throw `NullReferenceException`.
@@ -127,5 +127,4 @@ The running list. Check here first when a game misbehaves, add any new defect yo
 - Branches detect a page crossing by comparing the target with the branch's own address instead of the address of the next instruction, so a branch near the end of a page can miss or gain a cycle.
 
 **CPU and lifecycle**
-- BRK has `Length = 1`, so it lands one byte past its vector, and it pushes `PC` instead of `PC + 2`. `BRK_Tests` asserts the wrong landing address, so fix both together.
 - `Stop()` while paused leaves the loop blocked on `_pauseEvent` forever, and `Stop()` never sets `State` to `Stopped`.
