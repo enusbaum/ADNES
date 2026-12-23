@@ -27,7 +27,7 @@ There is no lint step. Format only the lines you touch: `.editorconfig` asks for
 
 NuGet.org access uses trusted publishing instead of a stored API key. The policy on nuget.org names this repository and the workflow file, so renaming `dotnet.yml` breaks publishing until the policy is updated.
 
-The NuGet package page uses `ADNES/nuget.md`; `README.md` is the GitHub documentation for the public API.
+The NuGet package page uses `ADNES/nuget.md`, and only changes with a new version. It has to use absolute links and no HTML. `README.md` is the GitHub documentation for the public API. Both list the supported mappers and what's missing.
 
 ## Architecture
 
@@ -86,7 +86,7 @@ A dot-based renderer: each `Tick()` advances one dot, derives scanline and cycle
 
 `NESCartridge.LoadROM` parses the iNES header and selects the mapper: 0 NROM, 1 MMC1, 2 UxROM, 3 CNROM, 4 MMC3, 5 MMC5, 7 AxROM, 9 MMC2, 66 GxROM. Battery saves and the header's PRG RAM size are not acted on: every cartridge gets the 8KB of PRG RAM in `MapperBase`, except for the MMC5, which has 64KB of its own.
 
-`MapperBase` decodes the addresses, passes accesses of the PPU registers on to the interceptors, and keeps track of which bank is connected to each window of the address space. To add a mapper, extend it, override `WriteRegister`, and connect the banks that are selected with `SwitchPRG` and `SwitchCHR`. Then add it to the switch in `LoadROM`, and its number to `TestRom.Mappers`, which runs the tests of what mappers have in common. Mappers that interrupt the CPU override `IRQ`.
+`MapperBase` decodes the addresses, passes accesses of the PPU registers on to the interceptors, and keeps track of which bank is connected to each window of the address space. To add a mapper, extend it, override `WriteRegister`, and connect the banks that are selected with `SwitchPRG` and `SwitchCHR`. Then add it to the switch in `LoadROM`, its number to `TestRom.Mappers`, which runs the tests of what mappers have in common, and its games to `README.md` and `ADNES/nuget.md`. Mappers that interrupt the CPU override `IRQ`.
 
 MMC3 has revisions that contradict each other. Ours is the most common one, so these test ROMs fail: `5.MMC3_rev_A`, `6-MMC3_alt` and `6-MMC6`.
 
@@ -147,7 +147,7 @@ After changing the CPU, compare it against two outside references. Both match, c
 
 - `Core` exists in the `CPU`, `PPU` and `APU` namespaces, and `Memory` in `CPU` and `PPU`. In `Machine.cs`, bare `Core` is the CPU.
 - Everything is `internal` except the host-facing API: `Emulator`, its enums, the controller types and `Helpers`.
-- XML doc comments explain the hardware behavior and link the relevant NESdev wiki page.
+- XML doc comments explain the hardware behavior and link the relevant NESdev wiki page. Those of the public API are part of the package, and the build warns about members without one.
 - Opcode handlers are marked `AggressiveOptimization` and small per-dot PPU helpers `AggressiveInlining`. `GetWord` and `PopWord` (CPU) allocate a small array per call, so look there first when profiling.
 - `.cs` files start with a UTF-8 BOM.
 

@@ -15,9 +15,9 @@ namespace ADNES
     ///     This class loads the Cartridge and runs the Machine (CPU, APU and PPU) at the desired speed, passing on frames and
     ///     their sound as they're completed.
     /// </summary>
-    /// <param name="processFrameDelegate"></param>
+    /// <param name="processFrameDelegate">Called for every frame</param>
     /// <param name="emulatorSpeed"></param>
-    /// <param name="processAudioDelegate">Leave this out to run without sound</param>
+    /// <param name="processAudioDelegate">Called with the sound of every frame. Leave this out to run without sound.</param>
     public class Emulator(
         Emulator.ProcessFrameDelegate processFrameDelegate,
         EmulatorSpeed emulatorSpeed = EmulatorSpeed.Normal,
@@ -26,7 +26,10 @@ namespace ADNES
         /// <summary>
         ///    Delegate used to process a frame of data from the PPU
         /// </summary>
-        /// <param name="outputFrame">Raw 8bpp Bitmap data from the NES PPU<param>
+        /// <param name="outputFrame">
+        ///     256x240 pixels, each of which is one of the 64 colors of the NES. ColorHelper and BitmapHelper convert these. The
+        ///     array is used again for the next frame, so make a copy to keep it.
+        /// </param>
         public delegate void ProcessFrameDelegate(byte[] outputFrame);
 
         /// <summary>
@@ -121,6 +124,13 @@ namespace ADNES
         /// </summary>
         private CancellationTokenSource _stopSource = new();
 
+        /// <summary>
+        ///     Creates an Emulator with a ROM already loaded
+        /// </summary>
+        /// <param name="rom">ROM in the iNES format</param>
+        /// <param name="processFrameDelegate">Called for every frame</param>
+        /// <param name="emulatorSpeed"></param>
+        /// <param name="processAudioDelegate">Called with the sound of every frame. Leave this out to run without sound.</param>
         public Emulator(
             byte[] rom,
             ProcessFrameDelegate processFrameDelegate,

@@ -8,6 +8,7 @@ namespace ADNES.Controller.Enums
     ///     https://wiki.nesdev.com/w/index.php/Standard_controller
     /// </summary>
     [Flags]
+#pragma warning disable CS1591 //Their names say it all
     public enum Buttons : byte
     {
         A = 1,
@@ -19,4 +20,5 @@ namespace ADNES.Controller.Enums
         Left = 1 << 6,
         Right = 1 << 7
     }
+#pragma warning restore CS1591
 }

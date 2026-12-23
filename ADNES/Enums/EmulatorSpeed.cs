@@ -1,5 +1,8 @@
 ﻿namespace ADNES.Enums
 {
+    /// <summary>
+    ///     How fast the Emulator runs
+    /// </summary>
     public enum EmulatorSpeed
     {
         /// <summary>
@@ -13,7 +16,7 @@
         Normal,
 
         /// <summary>
-        ///     Uncaps the Emulator, running at maximum speed
+        ///     Uncaps the Emulator, running at maximum speed and without sound
         /// </summary>
         Turbo
     }

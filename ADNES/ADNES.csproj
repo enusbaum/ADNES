@@ -8,14 +8,17 @@
 		<Company>Nusbaum Consulting, LLC</Company>
 		<Copyright>Copyright ©2024 Nusbaum Consulting, LLC All rights reserved.</Copyright>
 
-		<Description>Another dotnet NES (ADNES) Emulator. A Nintendo Emulator within a NuGet Package, allowing you to easily integrate an NES emulator within your own project.</Description>
+		<Title>ADNES - NES Emulator</Title>
+		<Description>NES (Nintendo Entertainment System, Famicom) emulator for .NET that you can add to your own application. Give it a ROM, and it calls your code with 60 frames per second and their sound. No user interface, no dependencies and no platform-specific code, so it runs on desktops, phones and in the browser with Blazor WebAssembly. ADNES stands for "Another dotnet NES Emulator".</Description>
+		<!-- Lets editors show the documentation of the public API -->
+		<GenerateDocumentationFile>true</GenerateDocumentationFile>
 		<IncludeSymbols>true</IncludeSymbols>
 		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
 
 		<!-- NuGet settings -->
 		<PackageId>ADNES</PackageId>
 		<PackageVersion>1.0.7</PackageVersion>
-		<PackageTags>NES Nintendo Emulation Emulator</PackageTags>
+		<PackageTags>nes nintendo famicom emulator emulation nes-emulator console game retro retrogaming 6502 rom ines</PackageTags>
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<PackageProjectUrl>https://github.com/enusbaum/ADNES</PackageProjectUrl>
 		<PackageIcon>icon.png</PackageIcon>
