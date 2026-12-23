@@ -121,7 +121,6 @@ Stores, transfers, SBC, PLP, SEC/SED/SEI and all undocumented opcodes have no un
 The running list. Check here first when a game misbehaves, add any new defect you find, and delete each entry in the commit that fixes it.
 
 **Timing**
-- Branches detect a page crossing by comparing the target with the branch's own address instead of the address of the next instruction, so a branch near the end of a page can miss or gain a cycle.
 - Undocumented opcodes with wrong cycle counts, per the `nestest` reference trace: NOP `$04 $44 $64` (should be 3), NOP `$14 $34 $54 $74 $D4 $F4` (4), SAX `$97` (4), LAX `$B7` (4), DCP `$CF` (6). NOP `$1C $3C $5C $7C $DC $FC` and LAX `$B3` lack the page-crossing cycle.
 
 **Rendering**

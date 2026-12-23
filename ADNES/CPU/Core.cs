@@ -1539,8 +1539,11 @@ namespace ADNES.CPU
                     }
                     return zeroPageYAddress;
                 case AddressingMode.Relative:
+                    //The offset is from the next instruction. Its Length is only added to PC after execution, so it's
+                    //left out of the address we return but has to be taken into account for the page boundary
+                    var nextInstruction = PC + Instruction.Length;
                     if (Instruction.PageBoundaryCheck)
-                        CheckBoundary(GetOperandSByte() + PC, PC);
+                        CheckBoundary(GetOperandSByte() + nextInstruction, nextInstruction);
                     return  GetOperandSByte() + PC;
                 case AddressingMode.AbsoluteX:
                     if (Instruction.PageBoundaryCheck)

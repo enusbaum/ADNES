@@ -45,6 +45,24 @@ namespace ADNES.Tests.CPU
         }
 
         [TestMethod]
+        [DataRow(0xC0FD, (byte)0x01, 0xC100, 4, DisplayName = "Target is on the page after the next instruction")]
+        [DataRow(0xC0FE, (byte)0x01, 0xC101, 3, DisplayName = "Branch is at the end of a page, target is on the same page as the next instruction")]
+        [DataRow(0xC0FE, (byte)0x10, 0xC110, 3, DisplayName = "Branch is at the end of a page, target is further into the next page")]
+        [DataRow(0xC0FE, (byte)0xFF, 0xC0FF, 4, DisplayName = "Backwards from the next page to the page of the branch")]
+        [DataRow(0xC100, (byte)0xFE, 0xC100, 3, DisplayName = "Backwards to itself at the start of a page")]
+        [DataRow(0xC100, (byte)0xFD, 0xC0FF, 4, DisplayName = "Backwards to the previous page")]
+        public void Tick_BranchTaken_PageCrossingIsRelativeToNextInstruction(int address, byte offset, int target, int expected)
+        {
+            //BCC
+            var cpu = new Core(new NROM(new byte[1], null)) { PC = address };
+            cpu.CPUMemory.WriteByte(address, 0x90);
+            cpu.CPUMemory.WriteByte(address + 1, offset);
+
+            Assert.AreEqual(expected, cpu.Tick());
+            Assert.AreEqual(target, cpu.PC);
+        }
+
+        [TestMethod]
         [DataRow((byte)0x0F, 4, DisplayName = "Same page")]
         [DataRow((byte)0x10, 5, DisplayName = "Next page")]
         public void Tick_LDAAbsoluteX_AddsCycleOnlyWhenCrossingPage(byte x, int expected)
