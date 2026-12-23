@@ -130,8 +130,5 @@ The running list. Check here first when a game misbehaves, add any new defect yo
 - An NMI raised by enabling it during vblank is taken right after the instruction that enabled it. Hardware runs one more instruction first. (`ppu_vbl_nmi` 04)
 - The PPU only catches up after each whole CPU instruction, so reading `$2002` or writing `$2000`/`$2001` within a few cycles of vblank starting or ending sees the wrong state. Fixing this means ticking the PPU on every CPU memory access. (`ppu_vbl_nmi` 02, 03, 05, 06, 08, probably 10, and `vbl_clear_time`)
 
-**Rendering**
-- Sprite 0 hit is reported at X = 255, where hardware never does. (`sprite_hit_tests` 06)
-
 **Host API**
 - `EmulatorSpeed.Normal` runs at about 54 fps instead of 60 (measured on macOS). `Emulator.Run` waits for a rounded-up 17 ms, and restarting the stopwatch after each wait discards the time `Task.Delay` overshot instead of making it up on the next frame. `Half` uses the same method.

@@ -556,8 +556,8 @@ namespace ADNES.PPU
                 {
                     // Both pixels opaque, choose depending on sprite priority
 
-                    // Set sprite zero hit flag
-                    if (_spriteIndices[_spriteIndex] == 0)
+                    // Set sprite zero hit flag, which hardware never does on the last pixel of the scanline (X = 255)
+                    if (_spriteIndices[_spriteIndex] == 0 && _currentCycle != 256)
                         _registerPPUSTATUS |= PPUStatusFlags.SpriteZeroHit;
 
                     // Get sprite priority
