@@ -125,6 +125,17 @@ namespace ADNES
             if (processFrameDelegate == null)
                 throw new Exception("No Frame Processing Delegate Assigned");
 
+            PowerOn();
+            IsRunning = true;
+            _state = EmulatorState.Running;
+            _emulatorTask = new TaskFactory().StartNew(Run, TaskCreationOptions.LongRunning);
+        }
+
+        /// <summary>
+        ///     News up the NES components in their power-on state, without starting the Emulator Task
+        /// </summary>
+        internal void PowerOn()
+        {
             if (_romData == null)
                 throw new Exception("No ROM Data Loaded");
 
@@ -134,9 +145,47 @@ namespace ADNES
 
             _cpu.Reset();
             _ppu.Reset();
-            IsRunning = true;
-            _state = EmulatorState.Running;
-            _emulatorTask = new TaskFactory().StartNew(Run, TaskCreationOptions.LongRunning);
+            _cpuIdleCycles = 0;
+
+            //CPU startup state is always at 4 cycles
+            _cpu.Cycles = 4;
+        }
+
+        /// <summary>
+        ///     Executes one CPU instruction (or one idle cycle during DMA) and the PPU cycles that elapse alongside it
+        /// </summary>
+        internal void Step()
+        {
+            int cpuTicks;
+
+            //If we're not idling (DMA), tick the CPU
+            if (_cpuIdleCycles == 0)
+            {
+                cpuTicks = _cpu.Tick();
+            }
+            else
+            {
+                //Otherwise, mark it as an idle cycle and carry on
+                _cpuIdleCycles--;
+                _cpu.Instruction.Cycles = 1;
+                _cpu.Cycles++;
+                cpuTicks = 1;
+            }
+
+            //Count how many cycles that instruction took and
+            //execute that number of instruction * 3 for the PPU
+            //We do ceiling since it's ok for the PPU to overshoot at this point
+            for (var i = 0; i < cpuTicks * 3; i++)
+            {
+                _ppu.Tick();
+            }
+
+            //If the PPU has signaled NMI, reset its status and signal the CPU
+            if (_ppu.NMI)
+            {
+                _ppu.NMI = false;
+                _cpu.NMI = true;
+            }
         }
 
         /// <summary>
@@ -208,10 +257,6 @@ namespace ADNES
             //Frame Timing Stopwatch
             var sw = Stopwatch.StartNew();
 
-            //CPU startup state is always at 4 cycles
-            _cpu.Cycles = 4;
-
-            int cpuTicks;
             while (IsRunning)
             {
 
@@ -222,34 +267,7 @@ namespace ADNES
                     _state = EmulatorState.Running;
                 }
 
-                //If we're not idling (DMA), tick the CPU
-                if (_cpuIdleCycles == 0)
-                {
-                    cpuTicks = _cpu.Tick();
-                }
-                else
-                {
-                    //Otherwise, mark it as an idle cycle and carry on
-                    _cpuIdleCycles--;
-                    _cpu.Instruction.Cycles = 1;
-                    _cpu.Cycles++;
-                    cpuTicks = 1;
-                }
-
-                //Count how many cycles that instruction took and
-                //execute that number of instruction * 3 for the PPU
-                //We do ceiling since it's ok for the PPU to overshoot at this point
-                for (var i = 0; i < cpuTicks * 3; i++)
-                {
-                    _ppu.Tick();
-                }
-
-                //If the PPU has signaled NMI, reset its status and signal the CPU
-                if (_ppu.NMI)
-                {
-                    _ppu.NMI = false;
-                    _cpu.NMI = true;
-                }
+                Step();
 
                 //Check to see if there's a frame in the PPU Frame Buffer
                 //If there is, let's render it

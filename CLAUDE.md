@@ -30,7 +30,7 @@ The NuGet package page uses `ADNES/nuget.md`; `README.md` is the GitHub document
 
 ### Emulation loop (`Emulator.cs`)
 
-`Emulator` owns the components and the timing. Each iteration of `Run()`:
+`Emulator` owns the components and the timing. Each iteration of `Run()` calls `Step()` (1-3 below) and then checks for a frame (4):
 
 1. Runs one whole CPU instruction (`_cpu.Tick()`), or burns one idle cycle if an OAM DMA is in progress
 2. Ticks the PPU 3 times per CPU cycle returned
@@ -106,7 +106,7 @@ Assert.AreEqual(2u, cpu.Cycles);              // then registers and flags
 
 `NROM` mirrors a program of up to 16KB at `$8000` and `$C000`, and `Reset()` falls back to `PC = $C000` when the reset vector is 0. NROM also allows writes to PRG ROM, which tests use to set vectors such as `$FFFE`; keep both behaviors.
 
-Stores, transfers, SBC, PLP, RTI, SEC/SED/SEI and all undocumented opcodes are untested. Every bug fix gets tests that failed before the fix. No ROMs are in the repo; build iNES images in code as `NESCartridge_Tests` does.
+Stores, transfers, SBC, PLP, RTI, SEC/SED/SEI and all undocumented opcodes are untested. Every bug fix gets tests that failed before the fix. No ROMs are in the repo; build iNES images in code with `TestRom`. To test timing or CPU/PPU interaction, use `Emulator.PowerOn()` and `Step()`, which run the machine without the background task.
 
 ## Conventions
 
