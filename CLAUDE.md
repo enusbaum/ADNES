@@ -91,7 +91,7 @@ The channel classes only decode register bits. Nothing instantiates `APU.Core`, 
 
 - The host's delegate runs synchronously on the emulation thread, so a slow delegate slows emulation.
 - Every frame passes the same live `FrameBuffer` array. `ColorHelper` and `BitmapHelper` also return shared static buffers. Hosts must copy anything they keep.
-- Exceptions in the loop, the delegate included, are swallowed by the unobserved task: frames stop while `IsRunning` stays `true`. When a ROM "hangs" or shows nothing, inspect `_emulatorTask` or drive `CPU.Core` directly to see the exception.
+- Exceptions in the loop, the delegate included, are swallowed by the unobserved task: frames stop while `IsRunning` stays `true`. When a ROM "hangs" or shows nothing, inspect `EmulatorTask.Exception` or drive `CPU.Core` directly to see the exception.
 
 ## Tests
 
@@ -125,6 +125,3 @@ The running list. Check here first when a game misbehaves, add any new defect yo
 
 **Timing**
 - Branches detect a page crossing by comparing the target with the branch's own address instead of the address of the next instruction, so a branch near the end of a page can miss or gain a cycle.
-
-**CPU and lifecycle**
-- `Stop()` while paused leaves the loop blocked on `_pauseEvent` forever, and `Stop()` never sets `State` to `Stopped`.

@@ -33,8 +33,10 @@ namespace ADNES
 
         /// <summary>
         ///    Task which will contain the Emulator rendering loop while the Emulator is running
+        ///
+        ///    Completes when the loop ends, or faults if the loop (or the frame delegate) throws
         /// </summary>
-        private Task _emulatorTask;
+        internal Task EmulatorTask { get; private set; }
 
         /// <summary>
         ///     iNES ROM Data that is loaded into the Emulator
@@ -128,7 +130,7 @@ namespace ADNES
             PowerOn();
             IsRunning = true;
             _state = EmulatorState.Running;
-            _emulatorTask = new TaskFactory().StartNew(Run, TaskCreationOptions.LongRunning);
+            EmulatorTask = new TaskFactory().StartNew(Run, TaskCreationOptions.LongRunning).Unwrap();
         }
 
         /// <summary>
@@ -190,7 +192,14 @@ namespace ADNES
         /// <summary>
         ///     Signals the Emulator Task to stop
         /// </summary>
-        public void Stop() => IsRunning = false;
+        public void Stop()
+        {
+            IsRunning = false;
+            _state = EmulatorState.Stopped;
+
+            //If we're paused, wake up the Emulator Task so it can end
+            _pauseEvent.Set();
+        }
 
         /// <summary>
         ///     Pauses execution of the ADNES
@@ -263,7 +272,9 @@ namespace ADNES
                 if (_state == EmulatorState.Paused)
                 {
                     _pauseEvent.WaitOne();
-                    _state = EmulatorState.Running;
+
+                    //We may have been stopped while we were paused, so check again before carrying on
+                    continue;
                 }
 
                 Step();
