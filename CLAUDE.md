@@ -128,7 +128,6 @@ The running list. Check here first when a game misbehaves, add any new defect yo
 - Scanlines are 342 dots instead of 341 because `_currentCycle` wraps to -1.
 
 **Rendering**
-- `PPU/Memory.cs` single-screen upper mirroring uses `% 400` where `% 0x400` is meant.
 - Horizontal mirroring maps `$2800` to the first nametable (`> 0x800` should be `>=`).
 - Palette writes are not masked to 6 bits, so `ColorHelper` throws `OverflowException` on values above `$3F`.
 

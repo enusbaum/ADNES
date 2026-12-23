@@ -118,7 +118,7 @@ namespace ADNES.PPU
                     index %= 0x400;
                     break;
                 case NametableMirroring.SingleUpper:
-                    index = index % 400 + 0x400;
+                    index = index % 0x400 + 0x400;
                     break;
                 default:
                     throw new ArgumentOutOfRangeException();
