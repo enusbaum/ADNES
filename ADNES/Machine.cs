@@ -265,11 +265,12 @@ namespace ADNES
              *for each idle CPU cycle, and the CPU will tick once the idle cycles are
              *passed
              *
-             *If DMA occurs on an odd CPU cycle, it takes an extra cycle
+             *The first of them halts the CPU. If that's one of the cycles that memory can be
+             *read in, which is every other, it takes an extra cycle until the next one
              *Not even joking: https://wiki.nesdev.com/w/index.php/PPU_registers#OAMDMA
              */
             _cpuIdleCycles = 513;
-            if (_cpu.Cycles % 2 == 1) _cpuIdleCycles++;
+            if (_apu.CanReadMemoryNext) _cpuIdleCycles++;
 
             return oam;
         }

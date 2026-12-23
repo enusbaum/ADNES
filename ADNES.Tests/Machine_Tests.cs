@@ -115,6 +115,26 @@ namespace ADNES.Tests
             Assert.AreNotEqual(1, Step(machine));
         }
 
+        /// <summary>
+        ///     What counts is the cycle of the write itself, not the one that the instruction starts at
+        /// </summary>
+        [TestMethod]
+        [DataRow(new byte[] { 0x8D, 0x14, 0x40 }, 513, DisplayName = "STA $4014 (4 cycles)")]
+        [DataRow(new byte[] { 0x9D, 0x14, 0x40 }, 514, DisplayName = "STA $4014,X (5 cycles)")]
+        public void OAMDMA_DependsOnCycleOfWrite(byte[] instruction, int expected)
+        {
+            //LDA #$02, the instruction, STA $0200
+            var machine = PowerOn([0xA9, 0x02, ..instruction, 0x8D, 0x00, 0x02]);
+            machine.Step();
+            machine.Step();
+
+            var idleCycles = 0;
+            while (Step(machine) == 1)
+                idleCycles++;
+
+            Assert.AreEqual(expected, idleCycles);
+        }
+
         [TestMethod]
         public void OAMDMA_DoesNotChangeTimingOfLaterInstructions()
         {
