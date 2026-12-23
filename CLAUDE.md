@@ -122,7 +122,6 @@ The running list. Check here first when a game misbehaves, add any new defect yo
 
 **Games fail to run**
 - Bank numbers are not wrapped to the size of the ROM or CHR RAM in UxROM, CNROM and MMC1, so a bank number with extra high bits indexes past the end of the array. Hardware ignores the unused bits.
-- UxROM accepts bank selects only at `$C000-$FFFF` and throws for `$8000-$BFFF`; hardware accepts both.
 - MMC1 32KB PRG mode and 8KB CHR mode compute half the correct bank offset.
 - Mappers throw on unmapped or disabled addresses, where hardware returns open bus and ignores writes: `$4020-$5FFF` on every mapper, `$6000-$7FFF` on NROM and CNROM, and `$6000-$7FFF` on MMC1 until the game enables PRG RAM.
 

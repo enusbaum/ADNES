@@ -102,7 +102,7 @@ namespace ADNES.Cartridge.Mappers
                 return;
 
             //Bank Select
-            if (offset >= 0xC000 && offset <= 0xFFFF)
+            if (offset >= 0x8000 && offset <= 0xFFFF)
             {
                 _prgBank0Offset = (data & 0x0F) * 0x4000;
                 return;
