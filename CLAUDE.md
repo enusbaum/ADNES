@@ -17,7 +17,7 @@ dotnet test --filter "FullyQualifiedName~ADC_Tests"      # one test class
 dotnet test --filter "Name=BCC_CarryClear_PageBoundary"  # one test
 ```
 
-All projects target `net11.0`. The README has the commands to publish and serve the demo.
+The library and its tests target `net10.0` and `net11.0`, so `dotnet test` runs every test twice; add `-f net11.0` to run them once. Without the .NET 10 runtime, both runs are on .NET 11, and only CI tests the real thing. Building needs the .NET 11 SDK, and the demo only targets `net11.0`. The README has the commands to publish and serve it.
 
 There is no lint step. Format only the lines you touch: `.editorconfig` asks for CRLF while files are committed as LF, so running `dotnet format` on macOS/Linux rewrites every line in the repo.
 

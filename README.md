@@ -39,7 +39,7 @@ What's still missing:
 
 # Getting Started
 
-Add the package to your project:
+Add the package to your project, which needs .NET 10 or later:
 
 ```
 dotnet add package ADNES

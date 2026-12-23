@@ -10,6 +10,8 @@ It has no user interface, no dependencies and nothing that ties it to an operati
 dotnet add package ADNES
 ```
 
+Your project needs .NET 10 or later.
+
 This is a complete program. It runs a game for five seconds and saves what's on the screen at that point:
 
 ```csharp
