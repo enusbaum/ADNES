@@ -64,14 +64,25 @@
         TYA,
 
         //Undocumented Opcodes
+        ALR,
+        ANC,
+        ARR,
+        AXS,
         DCP,
         ISB,
+        LAS,
         LAX,
+        LXA,
         RLA,
         RRA,
         SAX,
+        SHA,
+        SHX,
+        SHY,
         SLO,
         SRE,
+        TAS,
+        XAA,
 
         //State
         NONE

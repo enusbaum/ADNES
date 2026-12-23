@@ -66,7 +66,7 @@ The constructor builds a 256-entry `InstructionMetadata` table indexed by opcode
 - `Tick()` adds `Length` to `PC` *after* the handler runs. Handlers that set an absolute `PC` (JMP, JSR, RTS, RTI, BRK) use `Length = 0`; branches keep `Length = 2` and rely on that addition.
 - `ResolveAddress()` has a side effect: it adds the page-crossing cycle when `PageBoundaryCheck` is true. Call it once per instruction in that case.
 - `Instruction` is a reference into the shared table, not a copy. Writing to its `Cycles` or `Length` changes that opcode permanently.
-- The common undocumented opcodes are implemented. The 25 unmapped ones are `null` entries and throw `NullReferenceException`.
+- Every opcode is implemented, documented or not, except the 12 that halt a real CPU. Those are `null` entries and throw `NullReferenceException`.
 
 ### PPU (`PPU/Core.cs`)
 
@@ -109,7 +109,7 @@ Assert.AreEqual(2u, cpu.Cycles);              // then registers and flags
 
 `NROM` mirrors a program of up to 16KB at `$8000` and `$C000`, and `Reset()` falls back to `PC = $C000` when the reset vector is 0. NROM also allows writes to PRG ROM, which tests use to set vectors such as `$FFFE`; keep both behaviors.
 
-Stores, transfers, SBC, PLP, SEC/SED/SEI and all undocumented opcodes have no unit tests beyond their cycle counts (`OpcodeCycles_Tests`). Every bug fix gets tests that failed before the fix. No ROMs are in the repo. The CPU matches the `nestest` trace exactly, including cycles; compare against it after changing the CPU. In unit tests, build iNES images in code with `TestRom`. To test timing or CPU/PPU interaction, step a `Machine` directly as `Machine_Tests` does.
+Stores, transfers, SBC, PLP, SEC/SED/SEI and the undocumented opcodes missing from `UndocumentedOpcodes_Tests` have no unit tests beyond their cycle counts (`OpcodeCycles_Tests`). Every bug fix gets tests that failed before the fix. No ROMs are in the repo. The CPU matches the `nestest` trace exactly, including cycles; compare against it after changing the CPU. In unit tests, build iNES images in code with `TestRom`. To test timing or CPU/PPU interaction, step a `Machine` directly as `Machine_Tests` does.
 
 ## Conventions
 
@@ -122,9 +122,6 @@ Stores, transfers, SBC, PLP, SEC/SED/SEI and all undocumented opcodes have no un
 ## Known defects
 
 The running list. Check here first when a game misbehaves, add any new defect you find, and delete each entry in the commit that fixes it. Names in parentheses are the test ROMs that show the defect, from https://github.com/christopherpow/nes-test-roms.
-
-**Games fail to run**
-- 13 undocumented opcodes are not implemented and throw: `$0B $2B $4B $6B $8B $93 $9B $9C $9E $9F $AB $BB $CB`. (`instr_test-v5` 03 and 07. The other 12 unmapped opcodes halt a real CPU too.)
 
 **Timing**
 - An NMI raised by enabling it during vblank is taken right after the instruction that enabled it. Hardware runs one more instruction first. (`ppu_vbl_nmi` 04)

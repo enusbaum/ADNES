@@ -99,6 +99,9 @@ namespace ADNES.CPU
             _instructions[0x79] = new InstructionMetadata { Opcode = Opcode.ADC, AddressingMode = AddressingMode.AbsoluteY, PageBoundaryCheck = true, Length = 3, Cycles = 4, OpCodeExecution = ADC };
             _instructions[0x61] = new InstructionMetadata { Opcode = Opcode.ADC, AddressingMode = AddressingMode.IndexedIndirect, PageBoundaryCheck = false, Length = 2, Cycles = 6, OpCodeExecution = ADC };
             _instructions[0x71] = new InstructionMetadata { Opcode = Opcode.ADC, AddressingMode = AddressingMode.IndirectIndexed, PageBoundaryCheck = true, Length = 2, Cycles = 5, OpCodeExecution = ADC };
+            _instructions[0x4B] = new InstructionMetadata { Opcode = Opcode.ALR, AddressingMode = AddressingMode.Immediate, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = ALR };
+            _instructions[0x0B] = new InstructionMetadata { Opcode = Opcode.ANC, AddressingMode = AddressingMode.Immediate, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = ANC };
+            _instructions[0x2B] = new InstructionMetadata { Opcode = Opcode.ANC, AddressingMode = AddressingMode.Immediate, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = ANC };
             _instructions[0x29] = new InstructionMetadata { Opcode = Opcode.AND, AddressingMode = AddressingMode.Immediate, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = AND };
             _instructions[0x25] = new InstructionMetadata { Opcode = Opcode.AND, AddressingMode = AddressingMode.ZeroPage, PageBoundaryCheck = false, Length = 2, Cycles = 3, OpCodeExecution = AND };
             _instructions[0x35] = new InstructionMetadata { Opcode = Opcode.AND, AddressingMode = AddressingMode.ZeroPageX, PageBoundaryCheck = false, Length = 2, Cycles = 4, OpCodeExecution = AND };
@@ -107,11 +110,13 @@ namespace ADNES.CPU
             _instructions[0x39] = new InstructionMetadata { Opcode = Opcode.AND, AddressingMode = AddressingMode.AbsoluteY, PageBoundaryCheck = true, Length = 3, Cycles = 4, OpCodeExecution = AND };
             _instructions[0x21] = new InstructionMetadata { Opcode = Opcode.AND, AddressingMode = AddressingMode.IndexedIndirect, PageBoundaryCheck = false, Length = 2, Cycles = 6, OpCodeExecution = AND };
             _instructions[0x31] = new InstructionMetadata { Opcode = Opcode.AND, AddressingMode = AddressingMode.IndirectIndexed, PageBoundaryCheck = true, Length = 2, Cycles = 5, OpCodeExecution = AND };
+            _instructions[0x6B] = new InstructionMetadata { Opcode = Opcode.ARR, AddressingMode = AddressingMode.Immediate, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = ARR };
             _instructions[0x0A] = new InstructionMetadata { Opcode = Opcode.ASL, AddressingMode = AddressingMode.Accumulator, PageBoundaryCheck = false, Length = 1, Cycles = 2, OpCodeExecution = ASL };
             _instructions[0x06] = new InstructionMetadata { Opcode = Opcode.ASL, AddressingMode = AddressingMode.ZeroPage, PageBoundaryCheck = false, Length = 2, Cycles = 5, OpCodeExecution = ASL };
             _instructions[0x16] = new InstructionMetadata { Opcode = Opcode.ASL, AddressingMode = AddressingMode.ZeroPageX, PageBoundaryCheck = false, Length = 2, Cycles = 6, OpCodeExecution = ASL };
             _instructions[0x0E] = new InstructionMetadata { Opcode = Opcode.ASL, AddressingMode = AddressingMode.Absolute, PageBoundaryCheck = false, Length = 3, Cycles = 6, OpCodeExecution = ASL };
             _instructions[0x1E] = new InstructionMetadata { Opcode = Opcode.ASL, AddressingMode = AddressingMode.AbsoluteX, PageBoundaryCheck = false, Length = 3, Cycles = 7, OpCodeExecution = ASL };
+            _instructions[0xCB] = new InstructionMetadata { Opcode = Opcode.AXS, AddressingMode = AddressingMode.Immediate, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = AXS };
             _instructions[0x90] = new InstructionMetadata { Opcode = Opcode.BCC, AddressingMode = AddressingMode.Relative, PageBoundaryCheck = true, Length = 2, Cycles = 2, OpCodeExecution = BCC };
             _instructions[0xB0] = new InstructionMetadata { Opcode = Opcode.BCS, AddressingMode = AddressingMode.Relative, PageBoundaryCheck = true, Length = 2, Cycles = 2, OpCodeExecution = BCS };
             _instructions[0xF0] = new InstructionMetadata { Opcode = Opcode.BEQ, AddressingMode = AddressingMode.Relative, PageBoundaryCheck = true, Length = 2, Cycles = 2, OpCodeExecution = BEQ };
@@ -178,6 +183,7 @@ namespace ADNES.CPU
             _instructions[0x4C] = new InstructionMetadata { Opcode = Opcode.JMP, AddressingMode = AddressingMode.Absolute, PageBoundaryCheck = false, Length = 0, Cycles = 3, OpCodeExecution = JMP };
             _instructions[0x6C] = new InstructionMetadata { Opcode = Opcode.JMP, AddressingMode = AddressingMode.Indirect, PageBoundaryCheck = false, Length = 0, Cycles = 5, OpCodeExecution = JMP };
             _instructions[0x20] = new InstructionMetadata { Opcode = Opcode.JSR, AddressingMode = AddressingMode.Absolute, PageBoundaryCheck = false, Length = 0, Cycles = 6, OpCodeExecution = JSR };
+            _instructions[0xBB] = new InstructionMetadata { Opcode = Opcode.LAS, AddressingMode = AddressingMode.AbsoluteY, PageBoundaryCheck = true, Length = 3, Cycles = 4, OpCodeExecution = LAS };
             _instructions[0xA3] = new InstructionMetadata { Opcode = Opcode.LAX, AddressingMode = AddressingMode.IndexedIndirect, PageBoundaryCheck = false, Length = 2, Cycles = 6, OpCodeExecution = LAX };
             _instructions[0xA7] = new InstructionMetadata { Opcode = Opcode.LAX, AddressingMode = AddressingMode.ZeroPage, PageBoundaryCheck = false, Length = 2, Cycles = 3, OpCodeExecution = LAX };
             _instructions[0xAF] = new InstructionMetadata { Opcode = Opcode.LAX, AddressingMode = AddressingMode.Absolute, PageBoundaryCheck = false, Length = 3, Cycles = 4, OpCodeExecution = LAX };
@@ -207,6 +213,7 @@ namespace ADNES.CPU
             _instructions[0x56] = new InstructionMetadata { Opcode = Opcode.LSR, AddressingMode = AddressingMode.ZeroPageX, PageBoundaryCheck = false, Length = 2, Cycles = 6, OpCodeExecution = LSR };
             _instructions[0x4E] = new InstructionMetadata { Opcode = Opcode.LSR, AddressingMode = AddressingMode.Absolute, PageBoundaryCheck = false, Length = 3, Cycles = 6, OpCodeExecution = LSR };
             _instructions[0x5E] = new InstructionMetadata { Opcode = Opcode.LSR, AddressingMode = AddressingMode.AbsoluteX, PageBoundaryCheck = false, Length = 3, Cycles = 7, OpCodeExecution = LSR };
+            _instructions[0xAB] = new InstructionMetadata { Opcode = Opcode.LXA, AddressingMode = AddressingMode.Immediate, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = LXA };
             _instructions[0xEA] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 1, Cycles = 2, OpCodeExecution = () => { } };
             _instructions[0x1A] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 1, Cycles = 2, OpCodeExecution = () => { } };
             _instructions[0x3A] = new InstructionMetadata { Opcode = Opcode.NOP, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 1, Cycles = 2, OpCodeExecution = () => { } };
@@ -289,6 +296,10 @@ namespace ADNES.CPU
             _instructions[0x38] = new InstructionMetadata { Opcode = Opcode.SEC, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 1, Cycles = 2, OpCodeExecution = SEC };
             _instructions[0xF8] = new InstructionMetadata { Opcode = Opcode.SED, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 1, Cycles = 2, OpCodeExecution = SED };
             _instructions[0x78] = new InstructionMetadata { Opcode = Opcode.SEI, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 1, Cycles = 2, OpCodeExecution = SEI };
+            _instructions[0x93] = new InstructionMetadata { Opcode = Opcode.SHA, AddressingMode = AddressingMode.IndirectIndexed, PageBoundaryCheck = false, Length = 2, Cycles = 6, OpCodeExecution = SHA };
+            _instructions[0x9F] = new InstructionMetadata { Opcode = Opcode.SHA, AddressingMode = AddressingMode.AbsoluteY, PageBoundaryCheck = false, Length = 3, Cycles = 5, OpCodeExecution = SHA };
+            _instructions[0x9E] = new InstructionMetadata { Opcode = Opcode.SHX, AddressingMode = AddressingMode.AbsoluteY, PageBoundaryCheck = false, Length = 3, Cycles = 5, OpCodeExecution = SHX };
+            _instructions[0x9C] = new InstructionMetadata { Opcode = Opcode.SHY, AddressingMode = AddressingMode.AbsoluteX, PageBoundaryCheck = false, Length = 3, Cycles = 5, OpCodeExecution = SHY };
             _instructions[0x03] = new InstructionMetadata { Opcode = Opcode.SLO, AddressingMode = AddressingMode.IndexedIndirect, PageBoundaryCheck = false, Length = 2, Cycles = 8, OpCodeExecution = SLO };
             _instructions[0x07] = new InstructionMetadata { Opcode = Opcode.SLO, AddressingMode = AddressingMode.ZeroPage, PageBoundaryCheck = false, Length = 2, Cycles = 5, OpCodeExecution = SLO };
             _instructions[0x0F] = new InstructionMetadata { Opcode = Opcode.SLO, AddressingMode = AddressingMode.Absolute, PageBoundaryCheck = false, Length = 3, Cycles = 6, OpCodeExecution = SLO };
@@ -316,12 +327,14 @@ namespace ADNES.CPU
             _instructions[0x84] = new InstructionMetadata { Opcode = Opcode.STY, AddressingMode = AddressingMode.ZeroPage, PageBoundaryCheck = false, Length = 2, Cycles = 3, OpCodeExecution = STY };
             _instructions[0x94] = new InstructionMetadata { Opcode = Opcode.STY, AddressingMode = AddressingMode.ZeroPageX, PageBoundaryCheck = false, Length = 2, Cycles = 4, OpCodeExecution = STY };
             _instructions[0x8C] = new InstructionMetadata { Opcode = Opcode.STY, AddressingMode = AddressingMode.Absolute, PageBoundaryCheck = false, Length = 3, Cycles = 4, OpCodeExecution = STY };
+            _instructions[0x9B] = new InstructionMetadata { Opcode = Opcode.TAS, AddressingMode = AddressingMode.AbsoluteY, PageBoundaryCheck = false, Length = 3, Cycles = 5, OpCodeExecution = TAS };
             _instructions[0xAA] = new InstructionMetadata { Opcode = Opcode.TAX, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 1, Cycles = 2, OpCodeExecution = TAX };
             _instructions[0xA8] = new InstructionMetadata { Opcode = Opcode.TAY, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 1, Cycles = 2, OpCodeExecution = TAY };
             _instructions[0xBA] = new InstructionMetadata { Opcode = Opcode.TSX, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 1, Cycles = 2, OpCodeExecution = TSX };
             _instructions[0x8A] = new InstructionMetadata { Opcode = Opcode.TXA, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 1, Cycles = 2, OpCodeExecution = TXA };
             _instructions[0x9A] = new InstructionMetadata { Opcode = Opcode.TXS, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 1, Cycles = 2, OpCodeExecution = TXS };
             _instructions[0x98] = new InstructionMetadata { Opcode = Opcode.TYA, AddressingMode = AddressingMode.Implicit, PageBoundaryCheck = false, Length = 1, Cycles = 2, OpCodeExecution = TYA };
+            _instructions[0x8B] = new InstructionMetadata { Opcode = Opcode.XAA, AddressingMode = AddressingMode.Immediate, PageBoundaryCheck = false, Length = 2, Cycles = 2, OpCodeExecution = XAA };
 
             //Reset Internal Counters and Values
             Reset();
@@ -423,6 +436,34 @@ namespace ADNES.CPU
         }
 
         /// <summary>
+        ///     ALR - Undocumented Opcode
+        ///
+        ///     Equivalent to AND #i then LSR A
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        private void ALR()
+        {
+            AND();
+
+            Status.Carry = (A & 1) == 1;
+            A >>= 1;
+            Status.Zero = A == 0;
+            Status.Negative = false;
+        }
+
+        /// <summary>
+        ///     ANC - Undocumented Opcode
+        ///
+        ///     Does AND #i, then copies the Negative flag to Carry
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        private void ANC()
+        {
+            AND();
+            Status.Carry = Status.Negative;
+        }
+
+        /// <summary>
         ///     AND - Logical AND
         /// 
         ///     A,Z,N = A &amp; M
@@ -435,6 +476,23 @@ namespace ADNES.CPU
             A &= Instruction.AddressingMode == AddressingMode.Immediate ? GetOperandByte() : CPUMemory.ReadByte(ResolveAddress());
             Status.Negative = A.IsNegative();
             Status.Zero = A == 0;
+        }
+
+        /// <summary>
+        ///     ARR - Undocumented Opcode
+        ///
+        ///     Similar to AND #i then ROR A, except that Carry is bit 6 of the result and Overflow is bit 6 XOR bit 5
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        private void ARR()
+        {
+            AND();
+
+            A = (byte)((A >> 1) | (Status.Carry ? 0x80 : 0));
+            Status.Zero = A == 0;
+            Status.Negative = A.IsNegative();
+            Status.Carry = ((A >> 6) & 1) == 1;
+            Status.Overflow = (((A >> 6) ^ (A >> 5)) & 1) == 1;
         }
 
         /// <summary>
@@ -468,6 +526,23 @@ namespace ADNES.CPU
 
             Status.Zero = value == 0;
             Status.Negative = value.IsNegative();
+        }
+
+        /// <summary>
+        ///     AXS - Undocumented Opcode
+        ///
+        ///     Sets X to (A AND X) - #i. This sets the flags like CMP does, so the Carry going in isn't subtracted
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        private void AXS()
+        {
+            var value = GetOperandByte();
+            var registers = A & X;
+
+            X = (byte)(registers - value);
+            Status.Carry = registers >= value;
+            Status.Zero = X == 0;
+            Status.Negative = X.IsNegative();
         }
 
         /// <summary>
@@ -944,6 +1019,21 @@ namespace ADNES.CPU
         }
 
         /// <summary>
+        ///     LAS - Undocumented Opcode
+        ///
+        ///     Sets A, X and the Stack Pointer to the value in memory AND the Stack Pointer
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        private void LAS()
+        {
+            SP &= CPUMemory.ReadByte(ResolveAddress());
+            A = SP;
+            X = SP;
+            Status.Zero = A == 0;
+            Status.Negative = A.IsNegative();
+        }
+
+        /// <summary>
         ///     LAX - Undocumented Opcode
         ///
         ///     Shortcut for LDA value then TAX. Saves a byte and two cycles and allows use of the X register
@@ -1035,6 +1125,19 @@ namespace ADNES.CPU
             Status.Negative = value.IsNegative();
 
             CPUMemory.WriteByte(address, value);
+        }
+
+        /// <summary>
+        ///     LXA - Undocumented Opcode
+        ///
+        ///     This is what LAX #i does. It's unstable: A is ORed with a "magic" value, which depends on the console and even
+        ///     its temperature, before being ANDed with the operand. We use $FF, so this always loads the operand itself.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        private void LXA()
+        {
+            LDA();
+            TAX();
         }
 
         /// <summary>
@@ -1285,6 +1388,30 @@ namespace ADNES.CPU
         private void SEI() => Status.InterruptDisable = true;
 
         /// <summary>
+        ///     SHA - Undocumented Opcode (also known as AHX)
+        ///
+        ///     Stores A AND X AND the high byte of the address + 1
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        private void SHA() => StoreWithHighByte((byte)(A & X), Y);
+
+        /// <summary>
+        ///     SHX - Undocumented Opcode
+        ///
+        ///     Stores X AND the high byte of the address + 1
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        private void SHX() => StoreWithHighByte(X, Y);
+
+        /// <summary>
+        ///     SHY - Undocumented Opcode
+        ///
+        ///     Stores Y AND the high byte of the address + 1
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        private void SHY() => StoreWithHighByte(Y, X);
+
+        /// <summary>
         ///     LSO - Undocumented Opcode
         /// 
         ///     Equivalent to ASL value then ORA value, except supporting more addressing modes.
@@ -1342,6 +1469,18 @@ namespace ADNES.CPU
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private void STY() => CPUMemory.WriteByte(ResolveAddress(), Y);
 
+
+        /// <summary>
+        ///     TAS - Undocumented Opcode
+        ///
+        ///     Sets the Stack Pointer to A AND X, then stores that AND the high byte of the address + 1
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        private void TAS()
+        {
+            SP = (byte)(A & X);
+            StoreWithHighByte(SP, Y);
+        }
 
         /// <summary>
         ///     TAX - Transfer Accumulator to X
@@ -1431,6 +1570,18 @@ namespace ADNES.CPU
             A = Y;
             Status.Zero = A == 0;
             Status.Negative = A.IsNegative();
+        }
+
+        /// <summary>
+        ///     XAA - Undocumented Opcode (also known as ANE)
+        ///
+        ///     Sets A to X AND #i. As with LXA, this is unstable and we use $FF as the "magic" value that A is ORed with
+        /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        private void XAA()
+        {
+            A = X;
+            AND();
         }
 
         /// <summary>
@@ -1578,6 +1729,32 @@ namespace ADNES.CPU
                 default:
                     throw new Exception("Unknown Addressing Mode");
             }
+        }
+
+        /// <summary>
+        ///     Stores a value for SHA, SHX, SHY and TAS, which the CPU accidentally ANDs with the high byte of the address
+        ///     (before it's indexed) + 1
+        ///
+        ///     If indexing crosses a page, the value also ends up as the high byte of the address that's written to
+        ///
+        ///     https://www.nesdev.org/wiki/CPU_unofficial_opcodes
+        /// </summary>
+        /// <param name="value">Value of the register(s) to store</param>
+        /// <param name="index">Value of the register used to index the address</param>
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        private void StoreWithHighByte(byte value, byte index)
+        {
+            var baseAddress = Instruction.AddressingMode == AddressingMode.IndirectIndexed
+                ? GetWord(GetOperandByte(), true)
+                : GetOperandWord();
+            var address = baseAddress + index;
+
+            value &= (byte)((baseAddress >> 8) + 1);
+
+            if (address >> 8 != baseAddress >> 8)
+                address = (value << 8) | (address & 0xFF);
+
+            CPUMemory.WriteByte(address, value);
         }
 
         /// <summary>
