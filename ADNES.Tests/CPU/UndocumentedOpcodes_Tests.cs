@@ -141,7 +141,7 @@ namespace ADNES.Tests.CPU
         private static Core HighByteStore(int opcode, byte low, byte index)
         {
             var indirect = opcode == 0x93;
-            var cpu = new Core(new NROM([(byte)opcode, indirect ? (byte)0x10 : low, 0x06], null)) { A = 0xF5, X = 0xFD, Y = 0xF5, SP = 0xFF };
+            var cpu = new Core(new NROM([(byte)opcode, indirect ? (byte)0x10 : low, 0x06], null)) { A = 0xF7, X = 0xFD, Y = 0xF5, SP = 0xFF };
             cpu.CPUMemory.WriteByte(0x0010, low);
             cpu.CPUMemory.WriteByte(0x0011, 0x06);
 
@@ -187,14 +187,27 @@ namespace ADNES.Tests.CPU
         }
 
         [TestMethod]
+        public void SHA_PointerAtEndOfZeroPage_WrapsToItsStart()
+        {
+            var cpu = new Core(new NROM([0x93, 0xFF], null)) { A = 0x05, X = 0xFF, Y = 0x05 };
+            cpu.CPUMemory.WriteByte(0x00FF, 0x10);
+            cpu.CPUMemory.WriteByte(0x0000, 0x06);
+            cpu.CPUMemory.WriteByte(0x0100, 0x03);
+
+            cpu.Tick();
+
+            Assert.AreEqual((byte)0x05, cpu.CPUMemory.ReadByte(0x0615));
+        }
+
+        [TestMethod]
         public void TAS_SetsStackPointerToAccumulatorAndX()
         {
             var cpu = HighByteStore(0x9B, 0x10, 0x05);
 
             cpu.Tick();
 
-            Assert.AreEqual((byte)(0xF5 & 0xFD), cpu.SP);
-            Assert.AreEqual((byte)0xF5, cpu.A);
+            Assert.AreEqual((byte)(0xF7 & 0xFD), cpu.SP);
+            Assert.AreEqual((byte)0xF7, cpu.A);
             Assert.AreEqual((byte)0xFD, cpu.X);
         }
     }

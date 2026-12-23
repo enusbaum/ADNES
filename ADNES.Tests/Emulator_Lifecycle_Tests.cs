@@ -179,6 +179,33 @@ namespace ADNES.Tests
         }
 
         [TestMethod]
+        public void PauseAndUnpause_WhileStopped_DoNothing()
+        {
+            _emulator.Pause();
+            Assert.AreEqual(EmulatorState.Stopped, _emulator.State);
+
+            _emulator.Unpause();
+            Assert.AreEqual(EmulatorState.Stopped, _emulator.State);
+        }
+
+        [TestMethod]
+        public void TotalCycles_MatchRenderedFrames()
+        {
+            const int cyclesPerFrame = 341 * 262;
+
+            _emulator.Start();
+            WaitForFrames(3);
+            _emulator.Stop();
+            Assert.IsTrue(_emulator.EmulatorTask.Wait(Timeout));
+
+            //The last frame was rendered up to one frame ago
+            Assert.AreEqual(_emulator.TotalFrames, (double)_emulator.TotalPPUCycles / cyclesPerFrame, 1);
+
+            //The CPU has already counted 4 cycles when the PPU starts
+            Assert.AreEqual(_emulator.TotalPPUCycles, (_emulator.TotalCPUCycles - 4) * 3);
+        }
+
+        [TestMethod]
         public void TotalCycles_BeforeFirstStart_AreZero()
         {
             Assert.AreEqual(0, _emulator.TotalCPUCycles);

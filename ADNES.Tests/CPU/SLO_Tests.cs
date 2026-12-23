@@ -14,6 +14,7 @@ namespace ADNES.Tests.CPU
         [TestMethod]
         [DataRow(0x01, 0x81, false, 0x02, 0x03, true, false, false)]
         [DataRow(0x80, 0x20, false, 0x40, 0xC0, false, false, true)]
+        [DataRow(0x43, 0x21, false, 0x42, 0x43, false, false, false, DisplayName = "Bits set in both stay set")]
         [DataRow(0x00, 0x80, true, 0x00, 0x00, true, true, false)]
         public void SLO_ChangesMemoryAndAccumulator(int a, int memory, bool carryIn, int expectedMemory, int expectedA, bool carry, bool zero, bool negative)
         {

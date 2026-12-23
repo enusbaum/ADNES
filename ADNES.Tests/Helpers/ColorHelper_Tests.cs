@@ -66,6 +66,13 @@ namespace ADNES.Tests.Helpers
         }
 
         [TestMethod]
+        public void LastColor_IsValid()
+        {
+            CollectionAssert.AreEqual(new byte[] { 0, 0, 0, 255 }, ColorHelper.GetData(0x3F));
+            CollectionAssert.AreEqual(new byte[] { 0, 0, 0, 255 }, ColorHelper.GetData(new byte[] { 0x3F })[..4].ToArray());
+        }
+
+        [TestMethod]
         public void InvalidColor_Throws()
         {
             Assert.ThrowsException<OverflowException>(() => ColorHelper.GetData(0x40));

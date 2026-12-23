@@ -51,6 +51,38 @@ namespace ADNES.Tests
             Assert.AreEqual(9, machine.PPUCycles);
         }
 
+        /// <summary>
+        ///     INC reads the register once and writes it twice, but the PPU only has to catch up for the first of those
+        /// </summary>
+        [TestMethod]
+        public void Step_INCOfPPURegister_TicksPPU3TimesPerCPUCycle()
+        {
+            //INC $2000
+            var machine = PowerOn(0xEE, 0x00, 0x20);
+
+            Assert.AreEqual(6, Step(machine));
+            Assert.AreEqual(18, machine.PPUCycles);
+        }
+
+        [TestMethod]
+        public void Step_ReturnsTrueOncePerFrame()
+        {
+            const int cyclesPerFrame = 341 * 262;
+
+            //JMP $C000
+            var machine = PowerOn(0x4C, 0x00, 0xC0);
+            while (!machine.Step()) { }
+
+            for (var frame = 0; frame < 3; frame++)
+            {
+                var start = machine.PPUCycles;
+                while (!machine.Step()) { }
+
+                //A JMP takes 9 PPU cycles, and the frame can be completed anywhere in it
+                Assert.AreEqual(cyclesPerFrame, machine.PPUCycles - start, 9);
+            }
+        }
+
         [TestMethod]
         public void OAMDMA_OnEvenCycle_IdlesCPUFor513Cycles()
         {
@@ -179,7 +211,7 @@ namespace ADNES.Tests
             //LDA #oamAddress; STA $2003; LDA #$C1; STA $4014
             var rom = TestRom.BuildProgram(0xA9, (byte)oamAddress, 0x8D, 0x03, 0x20, 0xA9, 0xC1, 0x8D, 0x14, 0x40);
             for (var i = 0; i < 256; i++)
-                rom[16 + 0x100 + i] = (byte)i;
+                rom[16 + 0x100 + i] = (byte)(255 - i);
             var mapper = new NESCartridge(rom).MemoryMapper;
             var machine = new Machine(mapper, new NESController());
 
@@ -189,7 +221,7 @@ namespace ADNES.Tests
             for (var i = 0; i < 256; i++)
             {
                 mapper.WriteByte(0x2003, (byte)(oamAddress + i));
-                var expected = i % 4 == 2 ? i & 0xE3 : i;
+                var expected = i % 4 == 2 ? (255 - i) & 0xE3 : 255 - i;
                 Assert.AreEqual((byte)expected, mapper.ReadByte(0x2004), $"Byte {i}");
             }
         }

@@ -29,14 +29,21 @@ namespace ADNES.Tests.PPU
         }
 
         [TestMethod]
-        public void Read_Palette_IsNotDelayed()
+        [DataRow(0x3F00, 0x00, 0x01)]
+        [DataRow(0x3F06, 0x06, 0x07)]
+        [DataRow(0x3F3E, 0x1E, 0x1F, DisplayName = "Mirror")]
+        public void Read_Palette_IsNotDelayed(int address, int expected, int expectedNext)
         {
             var screen = new TestScreen();
+            screen.WriteVRAM(0x2000, 0x55);
+            screen.SetVRAMAddress(0x2000);
+            screen.Read(PPUDATA);
 
-            screen.SetVRAMAddress(0x3F06);
+            //A delayed read would return the $55
+            screen.SetVRAMAddress(address);
 
-            Assert.AreEqual(0x06, screen.Read(PPUDATA));
-            Assert.AreEqual(0x07, screen.Read(PPUDATA));
+            Assert.AreEqual((byte)expected, screen.Read(PPUDATA));
+            Assert.AreEqual((byte)expectedNext, screen.Read(PPUDATA));
         }
 
         /// <summary>

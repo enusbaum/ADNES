@@ -27,6 +27,19 @@ namespace ADNES.Tests.CPU
             Assert.AreEqual(false, cpu.Status.Negative);
         }
 
+        /// <summary>
+        ///     This is what sets it apart from EOR, which clears them
+        /// </summary>
+        [TestMethod]
+        public void ORA_BitsSetInBoth_StaySet()
+        {
+            var cpu = new Core(new NROM([0x09, 0b1010], null)) { A = 0b1100 };
+
+            cpu.Tick();
+
+            Assert.AreEqual(0b1110, cpu.A);
+        }
+
         [TestMethod]
         public void ORA_Immediate_Zero()
         {

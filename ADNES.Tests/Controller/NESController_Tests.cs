@@ -64,6 +64,21 @@ namespace ADNES.Tests.Controller
             Assert.AreEqual(0, controller.ReadController());
         }
 
+        /// <summary>
+        ///     Happens in hosts that pass on every key press, since the keyboard repeats them while a key is held
+        /// </summary>
+        [TestMethod]
+        public void ButtonPress_WhilePressed_StaysPressed()
+        {
+            var controller = new NESController();
+            controller.ButtonPress(Buttons.A);
+            controller.ButtonPress(Buttons.A);
+
+            Latch(controller);
+
+            Assert.AreEqual(1, controller.ReadController());
+        }
+
         [TestMethod]
         public void ButtonRelease_OnlyReleasesThatButton()
         {

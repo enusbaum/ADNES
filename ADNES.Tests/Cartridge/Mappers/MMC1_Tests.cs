@@ -26,7 +26,8 @@ namespace ADNES.Tests.Cartridge.Mappers
         private const byte PRGFixedLast_CHR4K = 0b11100;
 
         /// <summary>
-        ///     Creates an MMC1 mapper where the first byte of each 16KB PRG bank and each 4KB CHR bank is the bank number
+        ///     Creates an MMC1 mapper where the first and last byte of each 16KB PRG bank, and the first byte of each 4KB CHR
+        ///     bank, are the bank number
         ///
         ///     The mapper is reset the way games do on startup, which selects PRG mode 3 (last bank fixed at $C000)
         /// </summary>
@@ -34,7 +35,7 @@ namespace ADNES.Tests.Cartridge.Mappers
         {
             var prgRom = new byte[prgBanks * 0x4000];
             for (var bank = 0; bank < prgBanks; bank++)
-                prgRom[bank * 0x4000] = (byte)bank;
+                prgRom[bank * 0x4000] = prgRom[bank * 0x4000 + 0x3FFF] = (byte)bank;
 
             var chr = new byte[chr4KBanks * 0x1000];
             for (var bank = 0; bank < chr4KBanks; bank++)
@@ -77,7 +78,8 @@ namespace ADNES.Tests.Cartridge.Mappers
             mapper.WriteByte(0x6000, 0x34);
             Assert.AreEqual(0x60, mapper.ReadByte(0x6000));
 
-            WriteRegister(mapper, PRGBank, 0x00);
+            //The others select a bank
+            WriteRegister(mapper, PRGBank, 0x0F);
             Assert.AreEqual(0x12, mapper.ReadByte(0x6000));
         }
 
@@ -110,7 +112,9 @@ namespace ADNES.Tests.Cartridge.Mappers
             WriteRegister(mapper, PRGBank, (byte)bank);
 
             Assert.AreEqual(expected, mapper.ReadByte(0x8000));
+            Assert.AreEqual(expected, mapper.ReadByte(0xBFFF));
             Assert.AreEqual(7, mapper.ReadByte(0xC000));
+            Assert.AreEqual(7, mapper.ReadByte(0xFFFF));
         }
 
         [TestMethod]
@@ -192,15 +196,19 @@ namespace ADNES.Tests.Cartridge.Mappers
         ///     https://www.nesdev.org/wiki/MMC1#Consecutive-cycle_writes
         /// </summary>
         [TestMethod]
-        public void ConsecutiveWrite_IsIgnored()
+        [DataRow(0x8000)]
+        [DataRow(0xFFFF)]
+        public void ConsecutiveWrite_IsIgnored(int offset)
         {
             var mapper = CreateMapper(prgBanks: 8, chr4KBanks: 2);
 
             for (var bit = 0; bit < 5; bit++)
             {
+                //Only the address of the last write selects the register
+                var writeOffset = bit == 4 ? PRGBank : offset;
                 var value = (5 >> bit) & 1;
-                mapper.WriteByte(PRGBank, (byte)value);
-                mapper.WriteConsecutiveByte(PRGBank, (byte)(value ^ 1));
+                mapper.WriteByte(writeOffset, (byte)value);
+                mapper.WriteConsecutiveByte(writeOffset, (byte)(value ^ 1));
             }
 
             Assert.AreEqual(5, mapper.ReadByte(0x8000));
@@ -303,13 +311,14 @@ namespace ADNES.Tests.Cartridge.Mappers
         {
             var mapper = CreateMapper(prgBanks: 8, chr4KBanks: 8);
 
+            //The CHR banks aren't next to each other, which is only possible after the write to the control register
             WriteRegister(mapper, control, PRGFixedLast_CHR4K);
             WriteRegister(mapper, chrBank0, 2);
-            WriteRegister(mapper, chrBank1, 3);
+            WriteRegister(mapper, chrBank1, 5);
             WriteRegister(mapper, prgBank, 4);
 
             Assert.AreEqual(2, mapper.ReadByte(0x0000));
-            Assert.AreEqual(3, mapper.ReadByte(0x1000));
+            Assert.AreEqual(5, mapper.ReadByte(0x1000));
             Assert.AreEqual(4, mapper.ReadByte(0x8000));
         }
 
