@@ -56,6 +56,10 @@ namespace ADNES.Cartridge.Mappers
                     ? currentReadInterceptor(offset)
                     : (byte)0x0;
 
+            //Nothing is connected below PRG ROM
+            if (offset < 0x8000)
+                return 0x0;
+
             //PRG ROM
             if (offset <= 0xFFFF)
                 return _prgRom[offset - 0x8000];
@@ -86,7 +90,11 @@ namespace ADNES.Cartridge.Mappers
                 return;
             }
 
-            if (offset >= 0x8000 && offset <= 0xFFFF)
+            //Nothing is connected below PRG ROM
+            if (offset < 0x8000)
+                return;
+
+            if (offset <= 0xFFFF)
             {
                 _prgRom[offset - 0x8000] = data;
                 return;

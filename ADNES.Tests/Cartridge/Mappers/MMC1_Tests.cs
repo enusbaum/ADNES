@@ -1,4 +1,5 @@
-﻿using ADNES.Cartridge.Mappers;
+﻿using ADNES.Cartridge;
+using ADNES.Cartridge.Mappers;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace ADNES.Tests.Cartridge.Mappers
@@ -49,6 +50,33 @@ namespace ADNES.Tests.Cartridge.Mappers
         {
             for (var bit = 0; bit < 5; bit++)
                 mapper.WriteByte(register, (byte)((value >> bit) & 1));
+        }
+
+        [TestMethod]
+        public void PRGRAM_LoadedFromCartridge_IsEnabledAtPowerOn()
+        {
+            var mapper = new NESCartridge(TestRom.Build(mapper: 1, prgBanks: 2, chrBanks: 1)).MemoryMapper;
+
+            mapper.WriteByte(0x6000, 0x12);
+            mapper.WriteByte(0x7FFF, 0x34);
+
+            Assert.AreEqual(0x12, mapper.ReadByte(0x6000));
+            Assert.AreEqual(0x34, mapper.ReadByte(0x7FFF));
+        }
+
+        [TestMethod]
+        public void PRGRAM_WhileDisabled_IgnoresWritesAndReads0()
+        {
+            var mapper = CreateMapper(prgBanks: 2, chr4KBanks: 2);
+            mapper.WriteByte(0x6000, 0x12);
+
+            //Bit 4 of the PRG register disables PRG RAM
+            WriteRegister(mapper, PRGBank, 0x10);
+            mapper.WriteByte(0x6000, 0x34);
+            Assert.AreEqual(0x00, mapper.ReadByte(0x6000));
+
+            WriteRegister(mapper, PRGBank, 0x00);
+            Assert.AreEqual(0x12, mapper.ReadByte(0x6000));
         }
 
         [TestMethod]

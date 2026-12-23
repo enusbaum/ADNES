@@ -76,7 +76,7 @@ Frame pixels are palette indices (`$00-$3F`), not colors. `Helpers/ColorHelper` 
 
 `NESCartridge.LoadROM` parses the iNES header and selects the mapper: 0 NROM, 1 MMC1, 2 UxROM, 3 CNROM. Battery saves, four-screen VRAM and the header's PRG RAM size are not acted on.
 
-To add a mapper, extend `MapperBase`, implement `IMapper`, and add it to the switch in `LoadROM`. Each mapper repeats the full address decode, including interceptor dispatch for reads `<= $3FFF` and writes `<= $3FFF || == $4014`. Without that dispatch the PPU registers stop working.
+To add a mapper, extend `MapperBase`, implement `IMapper`, and add it to the switch in `LoadROM`. Each mapper repeats the full address decode, including interceptor dispatch for reads `<= $3FFF` and writes `<= $3FFF || == $4014`. Without that dispatch the PPU registers stop working. Addresses with nothing connected read as 0 and ignore writes; games do touch them, so throwing there ends emulation.
 
 ### APU (`APU/`): not connected
 
@@ -119,9 +119,6 @@ Stores, transfers, SBC, PLP, RTI, SEC/SED/SEI and all undocumented opcodes are u
 ## Known defects
 
 The running list. Check here first when a game misbehaves, add any new defect you find, and delete each entry in the commit that fixes it.
-
-**Games fail to run**
-- Mappers throw on unmapped or disabled addresses, where hardware returns open bus and ignores writes: `$4020-$5FFF` on every mapper, `$6000-$7FFF` on NROM and CNROM, and `$6000-$7FFF` on MMC1 until the game enables PRG RAM.
 
 **Timing**
 - Branches detect a page crossing by comparing the target with the branch's own address instead of the address of the next instruction, so a branch near the end of a page can miss or gain a cycle.

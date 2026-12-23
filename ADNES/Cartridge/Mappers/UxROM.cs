@@ -59,8 +59,8 @@ namespace ADNES.Cartridge.Mappers
             if (offset <= 0x3FFF)
                 return ReadInterceptors.TryGetValue(offset, out currentReadInterceptor) ? currentReadInterceptor(offset) : (byte)0x0;
 
-            //Some UxROM boards from Nintendo have bus conflicts, we avoid these here
-            if (offset >= 0x6000 && offset < 0x8000)
+            //Nothing is connected below PRG ROM
+            if (offset < 0x8000)
                 return 0x0;
 
             //16 KB switchable PRG ROM bank
@@ -97,12 +97,12 @@ namespace ADNES.Cartridge.Mappers
                 return;
             }
 
-            //Some UxROM boards from Nintendo have bus conflicts, we avoid these here
-            if (offset >= 0x6000 && offset <= 0x7FFF)
+            //Nothing is connected below PRG ROM
+            if (offset < 0x8000)
                 return;
 
             //Bank Select
-            if (offset >= 0x8000 && offset <= 0xFFFF)
+            if (offset <= 0xFFFF)
             {
                 //Bits beyond the size of the ROM aren't connected, so the bank number wraps
                 _prgBank0Offset = (data & 0x0F) * 0x4000 % _prgRom.Length;

@@ -67,6 +67,10 @@ namespace ADNES.Cartridge.Mappers
                     ? currentReadInterceptor(offset)
                     : (byte)0x0;
 
+            //Nothing is connected below PRG ROM
+            if (offset < 0x8000)
+                return 0x0;
+
             //Fixed PRG ROM
             if (offset <= 0xFFFF)
                 return _prgRom[offset - 0x8000];
@@ -100,8 +104,12 @@ namespace ADNES.Cartridge.Mappers
                 return;
             }
 
+            //Nothing is connected below PRG ROM
+            if (offset < 0x8000)
+                return;
+
             //CHR Bank Select
-            if (offset >= 0x8000 && offset <= 0xFFFF)
+            if (offset <= 0xFFFF)
             {
                 //Bits beyond the size of the ROM aren't connected, so the bank number wraps
                 _chrRomOffset = (data & 0x03) * 0x2000 % _chrRom.Length;

@@ -99,14 +99,13 @@ namespace ADNES.Cartridge.Mappers
             if (offset <= 0x3FFF)
                 return ReadInterceptors.TryGetValue(offset, out currentReadInterceptor) ? currentReadInterceptor(offset) : (byte)0x0;
 
-            // PRG RAM Bank == $6000-$7FFF
-            if (offset >= 0x6000 && offset <= 0x7FFF)
-            {
-                if (!_usePrgRam)
-                    throw new AccessViolationException($"Attempt to read PRG RAM when disabled. Offset ${offset:X4}");
+            //Nothing is connected below PRG RAM
+            if (offset < 0x6000)
+                return 0x0;
 
-                return _prgRam[offset - 0x6000];
-            }
+            // PRG RAM Bank == $6000-$7FFF
+            if (offset <= 0x7FFF)
+                return _usePrgRam ? _prgRam[offset - 0x6000] : (byte)0x0;
 
             // PRG Bank 0 == $8000-$BFFF
             // PRG Bank 1 == $C000-$FFFF
@@ -152,13 +151,16 @@ namespace ADNES.Cartridge.Mappers
                 return;
             }
 
-            // PRG RAM Bank == $6000-$7FFF
-            if (offset >= 0x6000 && offset <= 0x7FFF)
-            {
-                if (!_usePrgRam)
-                    throw new AccessViolationException($"Attempt to write PRG RAM when disabled. Offset ${offset:X4}");
+            //Nothing is connected below PRG RAM
+            if (offset < 0x6000)
+                return;
 
-                _prgRam[offset - 0x6000] = data;
+            // PRG RAM Bank == $6000-$7FFF
+            if (offset <= 0x7FFF)
+            {
+                if (_usePrgRam)
+                    _prgRam[offset - 0x6000] = data;
+
                 return;
             }
 
