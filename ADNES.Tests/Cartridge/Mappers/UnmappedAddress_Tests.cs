@@ -1,5 +1,4 @@
-﻿using System.Collections.Generic;
-using ADNES.Cartridge;
+﻿using ADNES.Cartridge;
 using ADNES.Cartridge.Mappers;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -18,24 +17,18 @@ namespace ADNES.Tests.Cartridge.Mappers
     {
         private static IMapper CreateMapper(int mapper) => new NESCartridge(TestRom.Build(mapper, prgBanks: 2, chrBanks: 1)).MemoryMapper;
 
-        private static IEnumerable<object[]> UnmappedAddresses()
-        {
-            for (var mapper = 0; mapper <= 3; mapper++)
-            {
-                yield return [mapper, 0x4020];
-                yield return [mapper, 0x5FFF];
-            }
-        }
-
         [TestMethod]
-        [DynamicData(nameof(UnmappedAddresses), DynamicDataSourceType.Method)]
-        public void WriteThenRead_IsIgnoredAndReturnsOpenBus(int mapperNumber, int offset)
+        [DynamicData(nameof(TestRom.Mappers), typeof(TestRom))]
+        public void WriteThenRead_IsIgnoredAndReturnsOpenBus(int mapperNumber)
         {
             var mapper = CreateMapper(mapperNumber);
 
-            mapper.WriteByte(offset, 0x5A);
+            foreach (var offset in new[] { 0x4020, 0x5FFF })
+            {
+                mapper.WriteByte(offset, 0x5A);
 
-            Assert.AreEqual((byte)(offset >> 8), mapper.ReadByte(offset));
+                Assert.AreEqual((byte)(offset >> 8), mapper.ReadByte(offset), $"${offset:X4}");
+            }
         }
     }
 }

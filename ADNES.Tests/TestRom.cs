@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 
 namespace ADNES.Tests
 {
@@ -8,6 +9,11 @@ namespace ADNES.Tests
     /// </summary>
     internal static class TestRom
     {
+        /// <summary>
+        ///     Numbers of all the supported mappers, for tests of what they have in common
+        /// </summary>
+        public static IEnumerable<object[]> Mappers => [[0], [1], [2], [3]];
+
         /// <summary>
         ///     Builds an iNES ROM image with the specified mapper and bank counts
         /// </summary>

@@ -9,21 +9,19 @@ namespace ADNES.Tests
     ///
     ///     As with NROM, a program of up to 16KB is mirrored at $8000 and $C000
     /// </summary>
-    internal class RAMCartridge : MapperBase, IMapper
+    internal class RAMCartridge : MapperBase
     {
         private readonly byte[] _ram = new byte[0x8000];
 
-        public NametableMirroring NametableMirroring { get; set; }
-
-        public RAMCartridge(byte[] program)
+        public RAMCartridge(byte[] program) : base(new byte[0x8000], null, NametableMirroring.Horizontal)
         {
             Array.Copy(program, 0, _ram, 0, program.Length);
             Array.Copy(program, 0, _ram, 0x4000, program.Length);
         }
 
-        public byte ReadByte(int offset) => offset >= 0x8000 ? _ram[offset - 0x8000] : (byte)0x0;
+        public override byte ReadByte(int offset) => offset >= 0x8000 ? _ram[offset - 0x8000] : (byte)0x0;
 
-        public void WriteByte(int offset, byte data)
+        public override void WriteByte(int offset, byte data)
         {
             if (offset >= 0x8000)
                 _ram[offset - 0x8000] = data;

@@ -23,7 +23,7 @@ namespace ADNES.Tests.Cartridge.Mappers
                 chrRom[bank * 0x2000 + 0x1FFF] = (byte)bank;
             }
 
-            return new CNROM(new byte[0x8000], chrRom, false, NametableMirroring.Vertical);
+            return new CNROM(new byte[0x8000], chrRom, NametableMirroring.Vertical);
         }
 
         [TestMethod]
@@ -75,7 +75,7 @@ namespace ADNES.Tests.Cartridge.Mappers
             prgRom[^1] = 0x33;
             prgRom[0] = 0x11;
 
-            var mapper = new CNROM(prgRom, new byte[0x2000], false, NametableMirroring.Vertical);
+            var mapper = new CNROM(prgRom, new byte[0x2000], NametableMirroring.Vertical);
 
             Assert.AreEqual(expected8000, mapper.ReadByte(0x8000));
             Assert.AreEqual(expectedC000, mapper.ReadByte(0xC000));

@@ -10,10 +10,8 @@ namespace ADNES.Tests.Cartridge.Mappers
     [TestClass]
     public class Interceptor_Tests
     {
-        public static IEnumerable<object[]> Mappers => [[0], [1], [2], [3]];
-
         [TestMethod]
-        [DynamicData(nameof(Mappers))]
+        [DynamicData(nameof(TestRom.Mappers), typeof(TestRom))]
         public void Read_IsPassedOn(int mapperNumber)
         {
             var mapper = CreateMapper(mapperNumber);
@@ -29,7 +27,7 @@ namespace ADNES.Tests.Cartridge.Mappers
         }
 
         [TestMethod]
-        [DynamicData(nameof(Mappers))]
+        [DynamicData(nameof(TestRom.Mappers), typeof(TestRom))]
         public void Write_IsPassedOn(int mapperNumber)
         {
             var mapper = CreateMapper(mapperNumber);

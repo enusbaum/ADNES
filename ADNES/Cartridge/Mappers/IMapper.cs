@@ -17,7 +17,7 @@ namespace ADNES.Cartridge.Mappers
         ///     Instructions that change a value in memory (such as INC) do this: they write the original value back before the new
         ///     one. It makes no difference to most mappers.
         /// </summary>
-        void WriteConsecutiveByte(int offset, byte data) => WriteByte(offset, data);
+        void WriteConsecutiveByte(int offset, byte data);
 
         void RegisterReadInterceptor(MapperBase.ReadInterceptor readInterceptor, int offset);
 

@@ -97,13 +97,12 @@ namespace ADNES.Tests.CPU
         /// <summary>
         ///     Has a program at $C000, and keeps track of each access below $8000. Reading from there returns $11.
         /// </summary>
-        private class RecordingCartridge(params byte[] program) : MapperBase, IMapper
+        private class RecordingCartridge(params byte[] program)
+            : MapperBase(new byte[0x8000], null, NametableMirroring.Horizontal)
         {
             public List<string> Log { get; } = [];
 
-            public NametableMirroring NametableMirroring { get; set; }
-
-            public byte ReadByte(int offset)
+            public override byte ReadByte(int offset)
             {
                 if (offset >= 0x8000)
                     return offset >= 0xC000 && offset < 0xC000 + program.Length ? program[offset - 0xC000] : (byte)0;
@@ -112,7 +111,7 @@ namespace ADNES.Tests.CPU
                 return 0x11;
             }
 
-            public void WriteByte(int offset, byte data) => Log.Add($"Write {offset:X4} {data:X2}");
+            public override void WriteByte(int offset, byte data) => Log.Add($"Write {offset:X4} {data:X2}");
         }
     }
 }

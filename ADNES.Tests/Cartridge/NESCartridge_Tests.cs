@@ -14,10 +14,7 @@ namespace ADNES.Tests.Cartridge
     public class NESCartridge_Tests
     {
         [TestMethod]
-        [DataRow(0, DisplayName = "NROM")]
-        [DataRow(1, DisplayName = "MMC1")]
-        [DataRow(2, DisplayName = "UxROM")]
-        [DataRow(3, DisplayName = "CNROM")]
+        [DynamicData(nameof(TestRom.Mappers), typeof(TestRom))]
         public void LoadROM_NoCHRBanks_Provides8KOfWritableCHRRAM(int mapper)
         {
             var cartridge = new NESCartridge(TestRom.Build(mapper, prgBanks: 2, chrBanks: 0));

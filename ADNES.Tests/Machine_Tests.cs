@@ -314,6 +314,8 @@ namespace ADNES.Tests
                 mapper.WriteByte(offset, data);
             }
 
+            public void WriteConsecutiveByte(int offset, byte data) => WriteByte(offset, data);
+
             public void RegisterReadInterceptor(MapperBase.ReadInterceptor readInterceptor, int offset) =>
                 mapper.RegisterReadInterceptor(readInterceptor, offset);
 

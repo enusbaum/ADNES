@@ -169,21 +169,19 @@ namespace ADNES.Tests.CPU
         /// <summary>
         ///     Keeps track of what reaches the cartridge
         /// </summary>
-        private class RecordingMapper : MapperBase, IMapper
+        private class RecordingMapper() : MapperBase(new byte[0x8000], null, NametableMirroring.Horizontal)
         {
             public const byte ReadValue = 0x5A;
 
             public List<string> Log { get; } = [];
 
-            public NametableMirroring NametableMirroring { get; set; }
-
-            public byte ReadByte(int offset)
+            public override byte ReadByte(int offset)
             {
                 Log.Add($"Read {offset:X4}");
                 return ReadValue;
             }
 
-            public void WriteByte(int offset, byte data) => Log.Add($"Write {offset:X4} {data:X2}");
+            public override void WriteByte(int offset, byte data) => Log.Add($"Write {offset:X4} {data:X2}");
         }
     }
 }

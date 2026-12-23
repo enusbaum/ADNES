@@ -23,7 +23,6 @@ namespace ADNES.Cartridge
         private byte _prgRomBanks;
         private byte[] _chrRom;
         private byte _chrRomBanks;
-        private bool UsesCHRRAM;
         private NametableMirroring _nametableMirroring;
 
         public IMapper MemoryMapper { get; set; }
@@ -59,7 +58,6 @@ namespace ADNES.Cartridge
 
             _chrRomBanks = ROM[5];
             var chrROMSize = _chrRomBanks * 8192;
-            UsesCHRRAM = _chrRomBanks == 0;
 
             //Set Flags6
             Flags6 = ROM[6];
@@ -77,8 +75,8 @@ namespace ADNES.Cartridge
             //Load PRG ROM
             _prgRom = ROM.Slice(prgROMOffset, prgROMSize).ToArray();
 
-            //Load CHR ROM (if there isn't any, the cartridge has 8k of CHR RAM instead)
-            _chrRom = UsesCHRRAM ? new byte[8192] : ROM.Slice(prgROMOffset + prgROMSize, chrROMSize).ToArray();
+            //Load CHR ROM (if there isn't any, the cartridge has CHR RAM instead)
+            _chrRom = _chrRomBanks == 0 ? null : ROM.Slice(prgROMOffset + prgROMSize, chrROMSize).ToArray();
 
             //Load Proper Mapper
             var mapperNumber = Flags6 >> 4;
@@ -87,10 +85,10 @@ namespace ADNES.Cartridge
 
             MemoryMapper = mapperNumber switch
             {
-                0 => new NROM(_prgRom, UsesCHRRAM ? null : _chrRom, _nametableMirroring),
-                1 => new MMC1(_prgRomBanks, _chrRom, _prgRom, UsesCHRRAM, true, _nametableMirroring),
-                2 => new UxROM(_prgRom, _prgRomBanks, _chrRom, UsesCHRRAM, _nametableMirroring),
-                3 => new CNROM(_prgRom, _chrRom, UsesCHRRAM, _nametableMirroring),
+                0 => new NROM(_prgRom, _chrRom, _nametableMirroring),
+                1 => new MMC1(_prgRom, _chrRom, _nametableMirroring),
+                2 => new UxROM(_prgRom, _chrRom, _nametableMirroring),
+                3 => new CNROM(_prgRom, _chrRom, _nametableMirroring),
                 _ => throw new Exception($"Unsupported Mapper: {mapperNumber}")
             };
 

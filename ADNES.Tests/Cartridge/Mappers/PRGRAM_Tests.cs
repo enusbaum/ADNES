@@ -17,10 +17,7 @@ namespace ADNES.Tests.Cartridge.Mappers
         private static IMapper CreateMapper(int mapper) => new NESCartridge(TestRom.Build(mapper, prgBanks: 2, chrBanks: 1)).MemoryMapper;
 
         [TestMethod]
-        [DataRow(0)]
-        [DataRow(1)]
-        [DataRow(2)]
-        [DataRow(3)]
+        [DynamicData(nameof(TestRom.Mappers), typeof(TestRom))]
         public void EveryAddress_KeepsWhatWasWritten(int mapperNumber)
         {
             var mapper = CreateMapper(mapperNumber);
@@ -34,10 +31,7 @@ namespace ADNES.Tests.Cartridge.Mappers
         }
 
         [TestMethod]
-        [DataRow(0)]
-        [DataRow(1)]
-        [DataRow(2)]
-        [DataRow(3)]
+        [DynamicData(nameof(TestRom.Mappers), typeof(TestRom))]
         public void PowerOn_IsEmpty(int mapperNumber)
         {
             var mapper = CreateMapper(mapperNumber);

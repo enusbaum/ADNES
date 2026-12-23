@@ -24,10 +24,7 @@ namespace ADNES.Tests.Cartridge.Mappers
         }
 
         [TestMethod]
-        [DataRow(0, DisplayName = "NROM")]
-        [DataRow(1, DisplayName = "MMC1")]
-        [DataRow(2, DisplayName = "UxROM")]
-        [DataRow(3, DisplayName = "CNROM")]
+        [DynamicData(nameof(TestRom.Mappers), typeof(TestRom))]
         public void CHRROM_Write_IsIgnored(int mapperNumber)
         {
             var mapper = Load(mapperNumber, chrBanks: 1).MemoryMapper;
@@ -41,10 +38,7 @@ namespace ADNES.Tests.Cartridge.Mappers
         }
 
         [TestMethod]
-        [DataRow(0, DisplayName = "NROM")]
-        [DataRow(1, DisplayName = "MMC1")]
-        [DataRow(2, DisplayName = "UxROM")]
-        [DataRow(3, DisplayName = "CNROM")]
+        [DynamicData(nameof(TestRom.Mappers), typeof(TestRom))]
         public void CHRRAM_Write_IsStored(int mapperNumber)
         {
             //A cartridge without CHR ROM has CHR RAM instead
@@ -59,10 +53,7 @@ namespace ADNES.Tests.Cartridge.Mappers
         }
 
         [TestMethod]
-        [DataRow(0, DisplayName = "NROM")]
-        [DataRow(1, DisplayName = "MMC1")]
-        [DataRow(2, DisplayName = "UxROM")]
-        [DataRow(3, DisplayName = "CNROM")]
+        [DynamicData(nameof(TestRom.Mappers), typeof(TestRom))]
         public void PRGROM_Write_IsIgnored(int mapperNumber)
         {
             var mapper = Load(mapperNumber, chrBanks: 1).MemoryMapper;

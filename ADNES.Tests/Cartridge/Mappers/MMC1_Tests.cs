@@ -37,11 +37,11 @@ namespace ADNES.Tests.Cartridge.Mappers
             for (var bank = 0; bank < prgBanks; bank++)
                 prgRom[bank * 0x4000] = prgRom[bank * 0x4000 + 0x3FFF] = (byte)bank;
 
-            var chr = new byte[chr4KBanks * 0x1000];
+            var chrRom = new byte[chr4KBanks * 0x1000];
             for (var bank = 0; bank < chr4KBanks; bank++)
-                chr[bank * 0x1000] = (byte)bank;
+                chrRom[bank * 0x1000] = (byte)bank;
 
-            var mapper = new MMC1(prgBanks, chr, prgRom, useChrRam, true);
+            var mapper = new MMC1(prgRom, useChrRam ? null : chrRom);
             mapper.WriteByte(0x8000, 0x80);
             return mapper;
         }
@@ -90,7 +90,7 @@ namespace ADNES.Tests.Cartridge.Mappers
             prgRom[7 * 0x4000] = 7;
             var chrRom = new byte[0x8000];
             chrRom[2 * 0x1000] = 2;
-            var mapper = new MMC1(8, chrRom, prgRom, false, true);
+            var mapper = new MMC1(prgRom, chrRom);
 
             Assert.AreEqual(7, mapper.ReadByte(0xC000));
 
@@ -254,7 +254,7 @@ namespace ADNES.Tests.Cartridge.Mappers
             //The program is in the last bank: INC $C010
             new byte[] { 0xEE, 0x10, 0xC0 }.CopyTo(prgRom, 7 * 0x4000 + 1);
             prgRom[7 * 0x4000 + 0x10] = 0xFF;
-            var mapper = new MMC1(8, new byte[0x2000], prgRom, true, true);
+            var mapper = new MMC1(prgRom, null);
             mapper.WriteByte(PRGBank, 1);
 
             new Core(mapper) { PC = 0xC001 }.Tick();
