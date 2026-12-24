@@ -47,4 +47,18 @@
 			<RunArguments>"$(_BlazorGatewayDll)" --contentRoot "$(PublishedFiles)" --ClientApps:app:EndpointsManifest "$(PublishedFiles)/$(AssemblyName).staticwebassets.endpoints.json"$(_GatewayDefaultLoggingFiltersArgs)</RunArguments>
 		</PropertyGroup>
 	</Target>
+
+	<!-- Says why it takes a while. `dotnet run` hides the messages of a build, so this writes to the terminal directly. -->
+	<Target Name="SayWhatTakesLong" BeforeTargets="BeforeBuild" Condition="'$(Configuration)' == 'Release' And '$(_IsPublishing)' != 'true'">
+		<WriteToTerminal Text="Compiling the demo to run at full speed. This can take a minute or two the first time, and after a change to the code." />
+	</Target>
+
+	<UsingTask TaskName="WriteToTerminal" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+		<ParameterGroup>
+			<Text Required="true" />
+		</ParameterGroup>
+		<Task>
+			<Code Type="Fragment" Language="cs">System.Console.WriteLine(Text);</Code>
+		</Task>
+	</UsingTask>
 </Project>
