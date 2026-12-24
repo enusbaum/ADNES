@@ -58,7 +58,7 @@ var emulator = new Emulator(rom, frame =>
     if (++frames != 300)
         return;
 
-    File.WriteAllBytes("screenshot.bmp", BitmapHelper.FromTintedFrame(frame));
+    File.WriteAllBytes("screenshot.bmp", BitmapHelper.From8bpp(frame));
     fiveSeconds.SetResult();
 });
 
@@ -80,16 +80,24 @@ The last two are optional. Leave out the audio delegate to run without sound.
 ## Video
 
 ```csharp
+void ProcessFrame(byte[] frame)
+```
+
+This is called for every frame, which is 256x240 pixels (`Emulator.Width` and `Emulator.Height`). Each byte is one pixel, and its value is one of the 64 colors that the NES has. `ADNES.Helpers` converts frames to something that you can show:
+
+- `ColorHelper.GetData(frame)` returns 32-bit pixels (BGRA), which is what most graphics libraries take
+- `BitmapHelper.From8bpp(frame)` returns a complete 24-bit BMP file
+- `ColorHelper.ColorPalette` has the colors themselves, to do the conversion on your own
+
+### Tint
+
+Some games tint the screen red, green or blue, or dim it while they're paused. You only need this if you want to show that as well, in which case you take a `ushort[]` instead:
+
+```csharp
 void ProcessFrame(ushort[] frame)
 ```
 
-This is called for every frame, which is 256x240 pixels (`Emulator.Width` and `Emulator.Height`). The lower 6 bits of a pixel are one of the 64 colors that the NES has. The next 3 are its color emphasis, which some games use to tint the screen red, green or blue, or to dim it. `ADNES.Helpers` converts frames to something that you can show:
-
-- `ColorHelper.GetData(frame)` returns 32-bit pixels (BGRA), which is what most graphics libraries take
-- `BitmapHelper.FromTintedFrame(frame)` returns a complete 24-bit BMP file
-- `ColorHelper.TintedColorPalette` has the color of every value that a pixel can have, to do the conversion on your own
-
-If you don't need the tint, take a `byte[]` instead. Everything else about the picture is the same, and each pixel is just one of the 64 colors. Use `BitmapHelper.From8bpp` and `ColorHelper.ColorPalette` for those. You also get a `byte[]` from a lambda that would work with both, unless you write its type: `(ushort[] frame) => ...`.
+The lower 6 bits of a pixel are its color, and the next 3 tint it red, green and blue. `ColorHelper.GetData(frame)` takes these frames too. Instead of the other two, use `BitmapHelper.FromTintedFrame(frame)` and `ColorHelper.TintedColorPalette`. In a lambda, write the type of the frame: `(ushort[] frame) => ...`.
 
 ## Sound
 

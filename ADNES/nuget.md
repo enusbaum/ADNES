@@ -27,7 +27,7 @@ var emulator = new Emulator(rom, frame =>
     if (++frames != 300)
         return;
 
-    File.WriteAllBytes("screenshot.bmp", BitmapHelper.FromTintedFrame(frame));
+    File.WriteAllBytes("screenshot.bmp", BitmapHelper.From8bpp(frame));
     fiveSeconds.SetResult();
 });
 
@@ -53,7 +53,7 @@ emulator.Start();
 emulator.Controller1.ButtonPress(Buttons.Start);
 emulator.Controller1.ButtonRelease(Buttons.Start);
 
-void ProcessFrame(ushort[] frame)
+void ProcessFrame(byte[] frame)
 {
     //256x240 pixels, 32-bit BGRA
     ReadOnlySpan<byte> pixels = ColorHelper.GetData(frame);
@@ -66,6 +66,8 @@ void ProcessAudio(short[] samples)
 ```
 
 Both methods are called on the thread of the emulator, and the frame is only valid until they return. Leave out the last one to run without sound.
+
+Some games tint or dim the screen. If you want to show that as well, take a `ushort[] frame` instead of a `byte[] frame`. You don't need it for anything else.
 
 ## Supported Games
 
