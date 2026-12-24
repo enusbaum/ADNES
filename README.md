@@ -151,14 +151,13 @@ It has to be compiled ahead of time, because games run at a fraction of their sp
 dotnet workload install wasm-tools
 ```
 
-Compiling takes a minute or two. The result is a folder of files that any web server can host, such as the one that comes with Python:
+Then start it with:
 
 ```
-dotnet publish ADNES.Demo -c Release
-python3 -m http.server 5230 -d ADNES.Demo/bin/Release/net11.0/publish/wwwroot
+dotnet run --project ADNES.Demo -c Release
 ```
 
-Then open http://localhost:5230 and choose a ROM.
+Compiling takes a minute or two, but only the first time. When it says `Now listening on: http://localhost:5230`, open that address and choose a ROM.
 
 | NES | Player 1 | Player 2 |
 |---|---|---|
@@ -167,7 +166,9 @@ Then open http://localhost:5230 and choose a ROM.
 | Select | Shift | Q |
 | Start | Enter | E |
 
-`dotnet run --project ADNES.Demo` starts much faster and is fine for working on the page itself, but not for playing.
+Leaving out `-c Release` skips the compiling, which is fine for working on the page itself, but not for playing.
+
+To put the page on a website, run `dotnet publish ADNES.Demo -c Release`. Any web server can host the files that end up in `ADNES.Demo/bin/Release/net11.0/publish/wwwroot`.
 
 # How It Works
 

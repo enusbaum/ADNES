@@ -18,7 +18,7 @@
 	<!--
 		Compiles all code to WebAssembly ahead of time, instead of interpreting it in the browser. That's over 30 times as fast,
 		and without it games run at a fraction of their speed. It takes a minute or two and needs the wasm-tools workload, so it
-		only happens when publishing.
+		only happens in Release.
 	-->
 	<PropertyGroup Condition="'$(Configuration)' == 'Release'">
 		<RunAOTCompilation>true</RunAOTCompilation>
@@ -32,4 +32,19 @@
 	<ItemGroup>
 		<ProjectReference Include="..\ADNES\ADNES.csproj" />
 	</ItemGroup>
+
+	<!--
+		.NET only compiles ahead of time when publishing, while `dotnet run` hosts what it has built. So in Release, also publish
+		after each build, and let the web server host the published files.
+	-->
+	<Target Name="PublishAfterBuild" AfterTargets="Build" Condition="'$(Configuration)' == 'Release' And '$(_IsPublishing)' != 'true'">
+		<MSBuild Projects="$(MSBuildProjectFullPath)" Targets="Publish" Properties="_IsPublishing=true" />
+	</Target>
+
+	<Target Name="HostPublishedFiles" BeforeTargets="ComputeRunArguments" Condition="'$(Configuration)' == 'Release'">
+		<PropertyGroup>
+			<PublishedFiles>$([System.IO.Path]::GetFullPath('$(OutputPath)publish'))</PublishedFiles>
+			<RunArguments>"$(_BlazorGatewayDll)" --contentRoot "$(PublishedFiles)" --ClientApps:app:EndpointsManifest "$(PublishedFiles)/$(AssemblyName).staticwebassets.endpoints.json"$(_GatewayDefaultLoggingFiltersArgs)</RunArguments>
+		</PropertyGroup>
+	</Target>
 </Project>

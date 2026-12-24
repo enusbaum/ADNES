@@ -17,7 +17,7 @@ dotnet test --filter "FullyQualifiedName~ADC_Tests"      # one test class
 dotnet test --filter "Name=BCC_CarryClear_PageBoundary"  # one test
 ```
 
-The library and its tests target `net10.0` and `net11.0`, so `dotnet test` runs every test twice; add `-f net11.0` to run them once. Without the .NET 10 runtime, both runs are on .NET 11, and only CI tests the real thing. Building needs the .NET 11 SDK, and the demo only targets `net11.0`. The README has the commands to publish and serve it.
+The library and its tests target `net10.0` and `net11.0`, so `dotnet test` runs every test twice; add `-f net11.0` to run them once. Without the .NET 10 runtime, both runs are on .NET 11, and only CI tests the real thing. Building needs the .NET 11 SDK, and the demo only targets `net11.0`. `dotnet run --project ADNES.Demo -c Release` hosts it at http://localhost:5230.
 
 There is no lint step. Format only the lines you touch: `.editorconfig` asks for CRLF while files are committed as LF, so running `dotnet format` on macOS/Linux rewrites every line in the repo.
 
@@ -116,7 +116,8 @@ Every cycle, `Mixer` combines the outputs of the channels and `Output/AudioOutpu
 
 `App.razor.cs` connects the public API of `Emulator` to the page, and `browser.js` does what .NET can't: drawing, playing sound and listening to the keyboard. It's the quickest way to try a real game.
 
-- Only a published Release build is compiled ahead of time, and runs at hundreds of frames per second. The interpreter that `dotnet run` uses manages 12 to 20, so never judge speed or sound by it. Release needs the `wasm-tools` workload; CI builds Debug and does without.
+- Only Release is compiled ahead of time, and runs at hundreds of frames per second. The interpreter that Debug uses manages 12 to 20, so never judge speed or sound by it. Release needs the `wasm-tools` workload; CI builds Debug and does without.
+- .NET only compiles ahead of time when publishing, so two targets in `ADNES.Demo.csproj` make a Release build publish as well, and `dotnet run` host the published files. That takes over a minute after every change, also when building the whole solution in Release. Publishing with `NoBuild` would be shorter, but leaves out `index.html`.
 - The browser has one thread, so anything that blocks throws or freezes the page. This goes for the library as well.
 - Sound is scheduled 60 ms ahead, and only plays once the user has clicked or pressed a key.
 - There are no automated tests. After changing it, load a ROM and try the buttons, pause, power and reset.
